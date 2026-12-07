@@ -1,0 +1,38 @@
+# GOVERNIN — Enterprise COBIT 2019 Governance & Assurance Suite
+
+**Full-Stack IT Governance, Risk & Compliance (GRC) Platform** berbasis **COBIT 2019 & ISO/IEC 330xx** dengan kalkulator **Design Factors (DF1–DF9)**, meja kerja wawancara **Capability Level 0–5**, **S3 Evidence Vault bersegel `SHA-256`**, **PostgreSQL WORM Audit Trail**, dan generator **Berita Acara Asesmen A4**.
+
+> **Catatan Data Sandbox**: Seluruh struktur organisasi (*PT Nusantara Digital Tbk — SK-DIR/010/IX/2026*), 17 akun departemen, dan angka skor awal pada repositori ini merupakan **data simulasi fiktif (*synthetic sandbox*)** untuk keperluan demonstrasi arsitektur.
+
+---
+
+## Fitur Arsitektural Utama
+
+1. **COBIT 2019 Design Factors & Target Studio (`/design-factors`)**:
+   - Menghitung skor kepentingan relatif (`-100` s.d. `+100`) menggunakan parameter strategi, profil risiko, lanskap ancaman siber, kepatuhan regulasi, model *sourcing*, dan metode kerja *Agile* untuk merekomendasikan **Target Capability Level (Level 1 s.d. Level 5)**.
+2. **Unit-First Split-Screen Interview Workbench (`/workbench`)**:
+   - Pilih unit kerja sasaran terlebih dahulu, lalu evaluasi kesiapan proses menggunakan skala **ISO/IEC 330xx (`N–P–L–F`)**, bobot **40% Keberadaan SOP + 60% Konsistensi Bukti**, serta pengunci gerbang sekuensial (**Level 0 *Incomplete* s.d. Level 5 *Optimizing***).
+3. **Tamper-Evident S3 Evidence Vault (`/evidence-vault`)**:
+   - Unggah berkas fisik PDF/Gambar ke penyimpanan objek S3 (*SeaweedFS S3*) menggunakan tanda tangan kriptografis **AWS Signature V4 (`AWS4-HMAC-SHA256`)** disertai validasi *checksum* `SHA-256` *end-to-end* dan fitur *Live Re-Hash*.
+4. **Decoupled Org-Charter Re-Org Engine (`/org-map`)**:
+   - Memisahkan versi piagam struktur organisasi dari 15 jangkar kapabilitas fungsional (`FUNC_*`) sehingga kuesioner COBIT 2019 dan tiket **CAPA** otomatis mengikuti perpindahan mandat saat terjadi re-organisasi tanpa kehilangan histori.
+5. **Immutable PostgreSQL Audit Trail & Berita Acara A4 (`/audit-trail` & `/berita-acara`)**:
+   - Tabel `AuditLog` dilindungi *database trigger* `BEFORE UPDATE OR DELETE` (*Write-Once-Read-Many* / WORM), dilengkapi generator dokumen **Berita Acara Asesmen A4** bersegel `SHA-256`.
+
+---
+
+## Menjalankan dengan Docker Compose (Out-of-the-Box)
+
+```bash
+cp .env.example .env
+docker compose up --build -d
+docker compose exec web npx prisma db push
+docker compose exec web npm run db:seed
+docker compose exec web npm test
+```
+
+- **Aplikasi Web**: `http://localhost:3000/login`
+  - Akun Operator Utama GRC: ketik Kode Unit **`GRC`** (atau `grc@nusantaradigital.example`)
+  - Akun Unit Lainnya: `SEC`, `PKI`, `ARC`, `QAE`, `DEV`, `DLV`, `TRB`, `ENT`, `PUB`, `MKT`, `PRT`, `SME`, `DIR`
+  - Kata Sandi Demo Sandbox: **`DemoGov#2026`**
+- **S3 Object Browser**: `http://localhost:9001/buckets/cobit-evidence-vault/`

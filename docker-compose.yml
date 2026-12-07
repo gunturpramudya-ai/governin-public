@@ -1,0 +1,53 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: governin-public-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gov_demo
+      POSTGRES_PASSWORD: gov_demo_pass_2026
+      POSTGRES_DB: cobit_governance_demo
+    ports:
+      - "${PG_PORT:-5432}:5432"
+    volumes:
+      - ./.docker-volumes/postgres:/var/lib/postgresql/data
+      - ./db/migrations/001_init_and_append_only_audit.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+
+  s3-vault:
+    image: chrislusf/seaweedfs:latest
+    container_name: governin-public-s3
+    restart: unless-stopped
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        printf '%s\n' '{"identities":[{"name":"gov_demo","credentials":[{"accessKey":"demo_s3_access","secretKey":"demo_s3_secret_2026"}],"actions":["Admin","Read","List","Tagging","Write"]}]}' > /tmp/s3.json
+        exec weed server -dir=/data -s3 -s3.port=9000 -s3.config=/tmp/s3.json
+    ports:
+      - "${S3_PORT:-9000}:9000"
+      - "${S3_UI_PORT:-9001}:8888"
+    volumes:
+      - ./.docker-volumes/s3:/data
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: governin-public-web
+    restart: unless-stopped
+    depends_on:
+      - postgres
+      - s3-vault
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: "postgresql://gov_demo:gov_demo_pass_2026@postgres:5432/cobit_governance_demo?schema=public"
+      S3_ENDPOINT: "http://s3-vault:9000"
+      S3_PUBLIC_CONSOLE_URL: "http://localhost:${S3_UI_PORT:-9001}"
+      S3_ACCESS_KEY: "demo_s3_access"
+      S3_SECRET_KEY: "demo_s3_secret_2026"
+      S3_BUCKET_EVIDENCE: "cobit-evidence-vault"
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    volumes:
+      - ./.docker-volumes/uploads:/app/uploads

@@ -1,0 +1,373 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrgUnitType {
+  DIRECTORATE
+  ADVISORY_GROUP
+  DIVISION
+  AGILE_TRIBE
+  DEPARTMENT
+}
+
+enum ThreeLinesRole {
+  GOVERNING_BODY
+  INDEPENDENT_ADVISOR
+  FIRST_LINE
+  SECOND_LINE_OPERATOR
+  SECOND_LINE_VERIFIER
+}
+
+enum LineageTransitionType {
+  RENAME
+  REPARENT
+  SPLIT
+  MERGE
+}
+
+enum CobitDomain {
+  EDM
+  APO
+  BAI
+  DSS
+  MEA
+}
+
+enum NPLFRating {
+  N
+  P
+  L
+  F
+}
+
+enum AssessmentStatus {
+  DRAFT
+  SURVEY_SENT
+  SURVEY_SUBMITTED
+  INTERVIEW_IN_PROGRESS
+  FINALIZED
+}
+
+enum CapaStatus {
+  OPEN
+  IN_PROGRESS
+  EVIDENCE_UPLOADED
+  VERIFIED_CLOSED
+  RISK_WAIVED
+}
+
+model OrgStructureVersion {
+  id            String               @id @default(cuid())
+  skepNumber    String               @unique
+  title         String
+  effectiveDate DateTime
+  validUntil    DateTime?
+  isActive      Boolean              @default(true)
+  units         OrgUnit[]
+  campaigns     AssessmentCampaign[]
+  createdAt     DateTime             @default(now())
+}
+
+model FunctionalScope {
+  id          String                 @id
+  name        String
+  description String
+  cobitCodes  String[]
+  mandates    OrgFunctionalMandate[]
+  activities  CobitActivity[]
+  capaItems   CapaAction[]
+}
+
+model OrgUnit {
+  id             String                 @id @default(cuid())
+  orgVersionId   String
+  orgVersion     OrgStructureVersion    @relation(fields: [orgVersionId], references: [id])
+  code           String
+  name           String
+  unitType       OrgUnitType
+  threeLinesRole ThreeLinesRole
+  tupoksiSummary String?
+  parentId       String?
+  parent         OrgUnit?               @relation("OrgHierarchy", fields: [parentId], references: [id])
+  children       OrgUnit[]              @relation("OrgHierarchy")
+  mandates       OrgFunctionalMandate[]
+  fromLineages   OrgUnitLineage[]       @relation("PreviousUnit")
+  toLineages     OrgUnitLineage[]       @relation("NextUnit")
+  users          User[]
+  assessments    Assessment[]
+  capaItems      CapaAction[]
+  createdAt      DateTime               @default(now())
+
+  @@unique([orgVersionId, code])
+}
+
+model OrgFunctionalMandate {
+  id                String          @id @default(cuid())
+  orgUnitId         String
+  orgUnit           OrgUnit         @relation(fields: [orgUnitId], references: [id], onDelete: Cascade)
+  functionalScopeId String
+  functionalScope   FunctionalScope @relation(fields: [functionalScopeId], references: [id])
+  isPrimaryOwner    Boolean         @default(true)
+
+  @@unique([orgUnitId, functionalScopeId])
+}
+
+model OrgUnitLineage {
+  id             String                @id @default(cuid())
+  previousUnitId String
+  previousUnit   OrgUnit               @relation("PreviousUnit", fields: [previousUnitId], references: [id])
+  nextUnitId     String
+  nextUnit       OrgUnit               @relation("NextUnit", fields: [nextUnitId], references: [id])
+  transitionType LineageTransitionType
+  skepReference  String
+  notes          String?
+  createdAt      DateTime              @default(now())
+}
+
+model User {
+  id         String   @id @default(cuid())
+  email      String   @unique
+  fullName   String
+  jobTitle   String
+  orgUnitId  String
+  orgUnit    OrgUnit  @relation(fields: [orgUnitId], references: [id])
+  isAssessor Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model CobitObjective {
+  id               String          @id
+  domain           CobitDomain
+  name             String
+  purpose          String
+  defaultTargetLvl Int             @default(2)
+  practices        CobitPractice[]
+  assessments      Assessment[]
+}
+
+model CobitPractice {
+  id          String          @id
+  objectiveId String
+  objective   CobitObjective  @relation(fields: [objectiveId], references: [id])
+  name        String
+  description String
+  activities  CobitActivity[]
+}
+
+model CobitActivity {
+  id                String             @id
+  practiceId        String
+  practice          CobitPractice      @relation(fields: [practiceId], references: [id])
+  functionalScopeId String?
+  functionalScope   FunctionalScope?   @relation(fields: [functionalScopeId], references: [id])
+  capabilityLevel   Int
+  standardText      String
+  translatedPrompt  String
+  evidenceChecklist String
+  weight            Float              @default(1.0)
+  targetOrgCodes    String[]
+  responses         ActivityResponse[]
+}
+
+model AssessmentCampaign {
+  id           String              @id @default(cuid())
+  name         String
+  orgVersionId String
+  orgVersion   OrgStructureVersion @relation(fields: [orgVersionId], references: [id])
+  periodYear   Int
+  periodHalf   Int
+  isActive     Boolean             @default(true)
+  assessments  Assessment[]
+  createdAt    DateTime            @default(now())
+}
+
+model Assessment {
+  id                    String             @id @default(cuid())
+  campaignId            String
+  campaign              AssessmentCampaign @relation(fields: [campaignId], references: [id])
+  orgUnitId             String
+  orgUnit               OrgUnit            @relation(fields: [orgUnitId], references: [id])
+  objectiveId           String
+  objective             CobitObjective     @relation(fields: [objectiveId], references: [id])
+  targetLevel           Int                @default(2)
+  magicLinkToken        String             @unique
+  magicLinkExpiresAt    DateTime
+  status                AssessmentStatus   @default(DRAFT)
+  claimedCapabilityLvl  Int?
+  verifiedCapabilityLvl Int?
+  assessorEmail         String?
+  interviewMinutes      String?
+  interviewedAt         DateTime?
+  responses             ActivityResponse[]
+  capaItems             CapaAction[]
+  updatedAt             DateTime           @updatedAt
+
+  @@unique([campaignId, orgUnitId, objectiveId])
+}
+
+model ActivityResponse {
+  id                    String        @id @default(cuid())
+  assessmentId          String
+  assessment            Assessment    @relation(fields: [assessmentId], references: [id])
+  activityId            String
+  activity              CobitActivity @relation(fields: [activityId], references: [id])
+  respondentClaimScore  Float?
+  respondentNotes       String?
+  evidenceFileUrl       String?
+  evidenceSha256        String?
+  designExistenceScore  Float?
+  executionScore        Float?
+  verifiedScore         Float?
+  verifiedRating        NPLFRating?
+  assessorInterviewNote String?
+  updatedAt             DateTime      @updatedAt
+
+  @@unique([assessmentId, activityId])
+}
+
+model CapaAction {
+  id                String           @id @default(cuid())
+  assessmentId      String
+  assessment        Assessment       @relation(fields: [assessmentId], references: [id])
+  orgUnitId         String
+  orgUnit           OrgUnit          @relation(fields: [orgUnitId], references: [id])
+  functionalScopeId String?
+  functionalScope   FunctionalScope? @relation(fields: [functionalScopeId], references: [id])
+  activityCode      String
+  findingSummary    String
+  recommendation    String
+  picEmail          String
+  dueDate           DateTime
+  status            CapaStatus       @default(OPEN)
+  riskWaiverReason  String?
+  waiverApprovedBy  String?
+  createdAt         DateTime         @default(now())
+}
+
+model AuditLog {
+  id          BigInt   @id @default(autoincrement())
+  actorEmail  String
+  actorUnit   String
+  action      String
+  entityType  String
+  entityId    String
+  beforeState Json?
+  afterState  Json?
+  createdAt   DateTime @default(now())
+}
+
+model DesignFactorProfile {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  factorsJson Json
+  updatedBy   String   @default("GRC")
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+}
+
+model GovernanceActivityState {
+  activityId            String   @id
+  objectiveId           String
+  functionalScopeId     String
+  targetLevel           Int      @default(2)
+  targetRationale       String
+  claimScore            Float    @default(50)
+  respondentNotes       String?
+  respondentEvidenceUrl String?
+  respondentUpdatedBy   String?
+  levelScoresJson       Json
+  verifiedBy            String?
+  updatedAt             DateTime @updatedAt
+  createdAt             DateTime @default(now())
+}
+
+model GovernanceCapaTicket {
+  id                String     @id
+  objectiveId       String
+  activityId        String
+  functionalScopeId String
+  unitName          String
+  unitCode          String
+  severity          String     @default("HIGH")
+  finding           String
+  recommendation    String
+  picEmail          String
+  dueDate           String
+  status            CapaStatus @default(OPEN)
+  waiverReason      String?
+  waiverApprovedBy  String?
+  caDigitalSigned   Boolean    @default(false)
+  updatedBy         String?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+}
+
+model GovernanceSkepSnapshot {
+  id            String   @id
+  skepNumber    String   @unique
+  title         String
+  effectiveDate String
+  status        String   @default("ACTIVE")
+  isActive      Boolean  @default(false)
+  unitsJson     Json
+  updatedBy     String   @default("GRC")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model OfficialBeritaAcara {
+  id                 String   @id @default(cuid())
+  baNumber           String   @unique
+  skepNumber         String
+  unitCode           String
+  unitName           String
+  assessorName       String
+  assessorEmail      String
+  respondentPicName  String
+  respondentPicTitle String
+  interviewDate      String
+  summaryNotes       String?
+  avgClaimScore      Float
+  avgVerifiedScore   Float
+  snapshotJson       Json
+  integritySha256    String
+  tteSignedByGpo     Boolean  @default(true)
+  tteSignedByUnit    Boolean  @default(false)
+  unitSignedByEmail  String?
+  unitSignedAt       DateTime?
+  signedAt           DateTime @default(now())
+}
+
+model EvidenceVaultFile {
+  id               String    @id @default(cuid())
+  unitCode         String
+  objectiveId      String
+  activityId       String?
+  capaId           String?
+  evalLevel        Int       @default(2)
+  evidenceCategory String    @default("SURVEY_CLAIM") // "SURVEY_CLAIM" | "INTERVIEW_VERIFIED" | "CAPA_REMEDIATION"
+  originalName     String
+  mimeType         String
+  sizeBytes        Int
+  sha256Hash       String
+  storageDriver    String    @default("MINIO_S3") // "MINIO_S3" | "LOCAL_FALLBACK"
+  bucketName       String    @default("cobit-evidence-vault")
+  objectKey        String    @unique
+  notes            String?
+  uploadedByEmail  String
+  uploadedByUnit   String
+  verifiedByGpo    Boolean   @default(false)
+  verifiedByEmail  String?
+  verifiedAt       DateTime?
+  createdAt        DateTime  @default(now())
+
+  @@index([unitCode, objectiveId])
+  @@index([activityId])
+  @@index([capaId])
+}
