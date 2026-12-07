@@ -648,7 +648,7 @@ export default function CampaignsPage() {
             </thead>
             <tbody className="divide-y divide-slate-200/70">
               {comparisonRows.map((row) => (
-                <tr key={row.activityId} className="hover:bg-slate-50/70">
+                <tr key={`${row.activityId}-${row.objectiveId}`} className="hover:bg-slate-50/70">
                   <td className="py-3.5 px-5">
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">

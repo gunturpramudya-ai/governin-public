@@ -56,6 +56,7 @@ export interface CampaignCycleRecord {
 }
 
 export interface CampaignComparisonRow {
+  activityId: string;
   objectiveId: string;
   domain: CobitDomain;
   objectiveName: string;
@@ -143,6 +144,7 @@ export function compareCampaignSnapshots(
     const prevLvl = prev ? prev.achievedLevel : curr.achievedLevel;
 
     return {
+      activityId: curr.activityId,
       objectiveId: curr.objectiveId,
       domain: curr.domain,
       objectiveName: curr.objectiveName,
