@@ -599,7 +599,7 @@ function BeritaAcaraInner() {
 
             {savedArchive.length === 0 ? (
               <p className="text-xs text-slate-500 italic py-4">
-                Belum ada Berita Acara yang diterbitkan. Login sebagai GPO lalu klik{" "}
+                Belum ada Berita Acara yang diterbitkan. Login sebagai {ACTIVE_ORG_PROFILE.governanceUnitCode} lalu klik{" "}
                 <strong>Terbitkan &amp; Kunci Snapshot Berita Acara</strong> untuk menyimpan dokumen pertama.
               </p>
             ) : (
@@ -1042,7 +1042,7 @@ function BeritaAcaraInner() {
                 <strong>{docHash}</strong>
               </span>
             </div>
-            <span className="shrink-0">GOVERNIN v3.7 • {ACTIVE_ORG_PROFILE.orgShortName.toUpperCase()}</span>
+            <span className="shrink-0">GOVERNIN v4.0 • {ACTIVE_ORG_PROFILE.orgShortName.toUpperCase()}</span>
           </div>
         </section>
       </article>

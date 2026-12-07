@@ -21,6 +21,8 @@ import {
   DESIGN_FACTOR_PRESETS,
 } from "@/lib/design-factors";
 import DesignFactorChart from "@/components/charts/DesignFactorChart";
+import PageHeader from "@/components/ui/PageHeader";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { TargetCapabilityLevel } from "@/types/cobit";
 
 const TARGET_LEVEL_CHOICES: TargetCapabilityLevel[] = [1, 2, 3, 4, 5];
@@ -41,6 +43,7 @@ export default function DesignFactorsStudioPage() {
 
   const canEditTargets = isGovernanceOperator(currentUser?.role);
   const [selectedDomain, setSelectedDomain] = useState<string>("ALL");
+  const [confirmTargetMode, setConfirmTargetMode] = useState<"STRATEGIC_FULL" | "YEAR1_INTERIM" | null>(null);
 
   const recMap = useMemo(
     () => new Map(recommendations.map((r) => [r.objectiveId, r])),
@@ -81,44 +84,51 @@ export default function DesignFactorsStudioPage() {
 
   return (
     <div className="space-y-7">
-      {/* Hero Banner */}
-      <div className="rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-8 shadow-lg">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="max-w-3xl space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-cyan-300 text-xs font-semibold ring-1 ring-white/15">
-              <Compass className="h-3.5 w-3.5" />
-              ISACA COBIT 2019 Design Guide • Target Capability Level 1–5
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              COBIT 2019 Design Factors &amp; Target Direktorat Studio
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Menjawab pertanyaan <strong>&ldquo;Darimana angka Target Direktorat ditetapkan?&rdquo;</strong>: sesuaikan profil strategi, risiko, ancaman, kepatuhan regulasi (CA/WebTrust, UU PDP, ISO 27001), dan metode Agile Direktorat Digital Business ({activeSkep.skepNumber}) untuk menghitung rekomendasi <strong>Target Capability Level (Level 1 s.d. Level 5)</strong> secara ilmiah atau menyesuaikannya per unit.
-            </p>
-          </div>
+      <PageHeader
+        eyebrow={`ISACA COBIT 2019 Design Guide • ${activeSkep.skepNumber}`}
+        icon={Compass}
+        title="Studio Design Factors & Target Kapabilitas (Level 1–5)"
+        description="Sesuaikan profil strategi, eksposur risiko, lanskap ancaman siber, tuntutan kepatuhan regulasi, dan metode kerja Agile untuk menghitung rekomendasi Target Capability Level secara terukur atau menetapkannya per unit."
+        actions={
+          canEditTargets ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setConfirmTargetMode("YEAR1_INTERIM")}
+                className="gov-btn-secondary"
+              >
+                <Target className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+                Terapkan Target Tahun 1 (Maks. Lvl 3)
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmTargetMode("STRATEGIC_FULL")}
+                className="gov-btn-primary"
+              >
+                <Zap className="h-4 w-4" aria-hidden="true" />
+                Terapkan Target Strategis (Lvl 1–5)
+              </button>
+            </>
+          ) : undefined
+        }
+      />
 
-          {canEditTargets && (
-            <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => applyRecommendedTargets("STRATEGIC_FULL")}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold shadow-md transition"
-              >
-                <Zap className="h-4 w-4" />
-                Terapkan Target Strategis Penuh (Lvl 1–5)
-              </button>
-              <button
-                type="button"
-                onClick={() => applyRecommendedTargets("YEAR1_INTERIM")}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold ring-1 ring-white/20 transition"
-              >
-                <Target className="h-4 w-4" />
-                Terapkan Target Bertahap Tahun 1 (Maks. Lvl 3)
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
+      <ConfirmDialog
+        open={Boolean(confirmTargetMode)}
+        title={
+          confirmTargetMode === "STRATEGIC_FULL"
+            ? "Terapkan Target Strategis Penuh (Level 1–5)?"
+            : "Terapkan Target Bertahap Tahun 1 (Maks. Level 3)?"
+        }
+        description="Seluruh nilai Target Direktorat pada seluruh objektif COBIT 2019 akan diperbarui mengikuti hasil perhitungan Design Factors saat ini dan dicatat ke AuditLog."
+        confirmLabel="Ya, Terapkan ke Semua Objektif"
+        tone="warning"
+        onConfirm={() => {
+          if (confirmTargetMode) applyRecommendedTargets(confirmTargetMode);
+          setConfirmTargetMode(null);
+        }}
+        onCancel={() => setConfirmTargetMode(null)}
+      />
 
       {/* Reference Strip: Full 6 Capability Levels (Level 0 - Level 5) */}
       <section className="bg-white rounded-2xl border border-slate-200/90 shadow-soft p-6 space-y-4">
@@ -176,7 +186,7 @@ export default function DesignFactorsStudioPage() {
               </h2>
             </div>
             <span className="text-[11px] text-slate-400">
-              {canEditTargets ? "Mode Edit {ACTIVE_ORG_PROFILE.governanceUnitCode} Aktif" : "Mode Baca"}
+              {canEditTargets ? `Mode Edit ${ACTIVE_ORG_PROFILE.governanceUnitCode} Aktif` : "Mode Baca"}
             </span>
           </div>
 

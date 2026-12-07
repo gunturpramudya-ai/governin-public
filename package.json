@@ -1,8 +1,8 @@
 {
   "name": "governin-cobit2019-platform",
-  "version": "3.9.0",
+  "version": "4.0.0",
   "private": false,
-  "description": "Governin v3.9 \u2014 Enterprise COBIT 2019 Governance Suite with Multi-Campaign Semester Assessment Management, Web Question Bank Editor, Pluggable Local Profile, S3 SHA-256 Vault & WORM Audit Trail",
+  "description": "Governin v4.0 \u2014 Enterprise COBIT 2019 Governance Suite (UX & Accessibility Overhaul, Multi-Campaign Semester, Question Bank Editor, S3 SHA-256 Vault & WORM Audit Trail)",
   "scripts": {
     "postinstall": "node -e \"if (require('fs').existsSync('scripts/prepare-profile.mjs')) require('child_process').execFileSync(process.execPath, ['scripts/prepare-profile.mjs'], { stdio: 'inherit' });\"",
     "dev": "node scripts/prepare-profile.mjs && next dev",

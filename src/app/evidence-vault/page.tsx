@@ -23,6 +23,9 @@ import EvidenceUploaderPanel, {
   formatBytes,
   VaultEvidenceItem,
 } from "@/components/evidence/EvidenceUploaderPanel";
+import PageHeader from "@/components/ui/PageHeader";
+import ModalDialog from "@/components/ui/ModalDialog";
+import { EmptyState, TableRowsSkeleton } from "@/components/ui/FeedbackStates";
 
 interface VaultSummary {
   totalFiles: number;
@@ -164,37 +167,27 @@ export default function EvidenceVaultPage() {
 
   return (
     <div className="space-y-7">
-      {/* Hero Banner */}
-      <div className="rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-8 shadow-lg">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div className="max-w-3xl space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-cyan-300 text-xs font-semibold ring-1 ring-white/15">
-              <HardDrive className="h-3.5 w-3.5" />
-              MinIO S3 Object Vault • AWS4-HMAC-SHA256 Signed Storage
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              Brankas Bukti Fisik (PDF/Gambar) &amp; Verifikator SHA-256
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Repositori terpusat bukti kepatuhan tata kelola TI {ACTIVE_ORG_PROFILE.orgLegalName} (SOP PDF, tangkapan layar tiket perubahan, laporan uji UAT/Pentest, dan berita acara). Setiap berkas dihitung sidik jari <code>SHA-256</code> di sisi klien &amp; server lalu disimpan ke bucket <code>cobit-evidence-vault</code> di MinIO S3.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2.5 shrink-0">
-            <button
-              type="button"
-              disabled={batchVerifying || items.length === 0}
-              onClick={handleBatchVerifyAll}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold shadow-md transition"
-            >
-              <Fingerprint className="h-4 w-4" />
-              {batchVerifying
-                ? "Memeriksa Hash Objek S3..."
-                : "Audit Massal SHA-256 ke MinIO S3"}
-            </button>
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="S3 Object Vault • AWS4-HMAC-SHA256 Signed Storage"
+        icon={HardDrive}
+        title="Brankas Bukti Fisik & Verifikator Integritas SHA-256"
+        description={
+          <span>
+            Repositori terpusat bukti kepatuhan {ACTIVE_ORG_PROFILE.orgLegalName}. Setiap berkas dihitung sidik jari <code>SHA-256</code> di sisi klien &amp; server lalu disimpan ke bucket <code>cobit-evidence-vault</code>.
+          </span>
+        }
+        actions={
+          <button
+            type="button"
+            disabled={batchVerifying || items.length === 0}
+            onClick={handleBatchVerifyAll}
+            className="gov-btn-primary bg-emerald-600 hover:bg-emerald-700"
+          >
+            <Fingerprint className="h-4 w-4" aria-hidden="true" />
+            {batchVerifying ? "Memeriksa Hash Objek S3..." : "Audit Massal SHA-256"}
+          </button>
+        }
+      />
 
       {/* 4 Storage KPI Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -323,7 +316,7 @@ export default function EvidenceVaultPage() {
             >
               <option value="ALL">Semua Kategori Bukti</option>
               <option value="SURVEY_CLAIM">Pra-Survei Unit</option>
-              <option value="INTERVIEW_VERIFIED">Wawancara GPO</option>
+              <option value="INTERVIEW_VERIFIED">Wawancara {ACTIVE_ORG_PROFILE.governanceUnitCode}</option>
               <option value="CAPA_REMEDIATION">Remediasi CAPA</option>
             </select>
 
@@ -363,15 +356,26 @@ export default function EvidenceVaultPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/70">
-              {items.length === 0 ? (
+              {loading ? (
+                <TableRowsSkeleton rows={4} cols={5} />
+              ) : items.length === 0 ? (
                 <tr>
-                  <td
-                    colSpan={5}
-                    className="py-10 text-center text-xs text-slate-500"
-                  >
-                    {loading
-                      ? "Memuat daftar objek dari PostgreSQL & MinIO S3..."
-                      : "Belum ada berkas bukti yang diunggah. Silakan pilih berkas PDF atau Gambar pada kotak unggah di atas."}
+                  <td colSpan={5}>
+                    <EmptyState
+                      icon={HardDrive}
+                      title="Belum Ada Berkas Bukti Fisik"
+                      description="Unggah berkas SOP PDF, tangkapan layar tiket, atau hasil uji UAT melalui panel di atas."
+                      actionLabel={
+                        unitFilter !== "ALL" || categoryFilter !== "ALL" || searchQuery
+                          ? "Reset Filter"
+                          : undefined
+                      }
+                      onAction={() => {
+                        setUnitFilter("ALL");
+                        setCategoryFilter("ALL");
+                        setSearchQuery("");
+                      }}
+                    />
                   </td>
                 </tr>
               ) : (
@@ -507,48 +511,36 @@ export default function EvidenceVaultPage() {
         </div>
       </section>
 
-      {/* Preview Modal */}
-      {previewItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
-            <div className="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-xs font-bold truncate">
-                  {previewItem.originalName} [{previewItem.unitCode} •{" "}
-                  {previewItem.objectiveId}]
-                </p>
-                <p className="text-[10px] font-mono text-cyan-300 truncate">
-                  SHA-256: {previewItem.sha256Hash}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPreviewItem(null)}
-                className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="flex-1 bg-slate-100 p-4 overflow-auto flex items-center justify-center min-h-[480px]">
-              {previewItem.mimeType === "application/pdf" ? (
-                <iframe
-                  src={`/api/evidence/${previewItem.id}/download`}
-                  title={previewItem.originalName}
-                  className="w-full h-[70vh] rounded-lg border border-slate-300 bg-white"
-                />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={`/api/evidence/${previewItem.id}/download`}
-                  alt={previewItem.originalName}
-                  className="max-h-[70vh] max-w-full object-contain rounded-lg shadow"
-                />
-              )}
-            </div>
+      <ModalDialog
+        open={Boolean(previewItem)}
+        onClose={() => setPreviewItem(null)}
+        title={
+          previewItem
+            ? `${previewItem.originalName} [${previewItem.unitCode} • ${previewItem.objectiveId}]`
+            : "Pratinjau Dokumen Bukti"
+        }
+        subtitle={previewItem ? `SHA-256: ${previewItem.sha256Hash}` : undefined}
+        maxWidthClass="max-w-4xl"
+      >
+        {previewItem && (
+          <div className="bg-slate-100 p-3 rounded-xl flex items-center justify-center min-h-[460px]">
+            {previewItem.mimeType === "application/pdf" ? (
+              <iframe
+                src={`/api/evidence/${previewItem.id}/download`}
+                title={previewItem.originalName}
+                className="w-full h-[68vh] rounded-lg border border-slate-300 bg-white"
+              />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={`/api/evidence/${previewItem.id}/download`}
+                alt={previewItem.originalName}
+                className="max-h-[68vh] max-w-full object-contain rounded-lg shadow"
+              />
+            )}
           </div>
-        </div>
-      )}
+        )}
+      </ModalDialog>
     </div>
   );
 }

@@ -88,7 +88,7 @@ export default function RespondentMagicSurveyPage({
     setSubmitted(true);
     pushToast(
       "Pra-Survei Tersimpan ke PostgreSQL!",
-      "Skor klaim responden & jejak audit telah masuk ke Meja Kerja Wawancara GPO.",
+      `Skor klaim responden & jejak audit telah masuk ke Meja Kerja Wawancara ${ACTIVE_ORG_PROFILE.governanceUnitCode}.`,
       "success"
     );
   };

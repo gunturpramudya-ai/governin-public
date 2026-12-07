@@ -1,7 +1,6 @@
 "use client";
 
 import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
-
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -10,14 +9,16 @@ import {
   Award,
   BarChart3,
   CheckCircle2,
+  LayoutDashboard,
   Search,
   ShieldAlert,
   TrendingDown,
-  Users,
 } from "lucide-react";
 import { useGovernanceStore } from "@/context/GovernanceStore";
 import { getNPLFMeta } from "@/lib/cobit-engine";
 import CobitRadarChart from "@/components/charts/CobitRadarChart";
+import PageHeader from "@/components/ui/PageHeader";
+import { EmptyState } from "@/components/ui/FeedbackStates";
 import { CobitDomain } from "@/types/cobit";
 
 const DOMAIN_FILTERS: Array<"ALL" | CobitDomain> = [
@@ -84,55 +85,47 @@ export default function ExecutiveDashboardPage() {
   }, [records, domainFilter, unitFilter, searchQuery]);
 
   return (
-    <div className="space-y-7">
-      {/* Page Hero Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-8 shadow-lg">
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-          <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-indigo-200 text-xs font-medium mb-3 ring-1 ring-white/15">
-              <Users className="h-3.5 w-3.5" />
-              {ACTIVE_ORG_PROFILE.orgShortName} • {ACTIVE_ORG_PROFILE.directorateName} ({activeSkep.skepNumber})
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              Executive COBIT 2019 Command Center
-            </h1>
-            <p className="text-sm text-slate-300 mt-2 leading-relaxed">
-              Memantau kesenjangan antara <strong>Klaim Pra-Survei Departemen</strong> dengan{" "}
-              <strong>Fakta Bukti Wawancara</strong> yang diverifikasi oleh{" "}
-              <span className="text-indigo-300 font-semibold">
-                {ACTIVE_ORG_PROFILE.governanceUnitName} ({ACTIVE_ORG_PROFILE.governanceUnitCode})
-              </span>
-              .
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-3 shrink-0 print:hidden">
-            <Link
-              href="/workbench"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold shadow-md shadow-indigo-950/50 transition"
-            >
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow={`${ACTIVE_ORG_PROFILE.orgShortName} • ${ACTIVE_ORG_PROFILE.directorateName} (${activeSkep.skepNumber})`}
+        icon={LayoutDashboard}
+        title="Dashboard Eksekutif COBIT 2019"
+        description={
+          <span>
+            Memantau kesenjangan antara{" "}
+            <strong className="text-slate-800">Klaim Pra-Survei Unit</strong>{" "}
+            dengan{" "}
+            <strong className="text-slate-800">Fakta Bukti Wawancara</strong>{" "}
+            yang diverifikasi oleh{" "}
+            <span className="font-semibold text-indigo-700">
+              {ACTIVE_ORG_PROFILE.governanceUnitName} (
+              {ACTIVE_ORG_PROFILE.governanceUnitCode})
+            </span>
+            .
+          </span>
+        }
+        actions={
+          <>
+            <Link href="/workbench" className="gov-btn-primary">
               Mulai Sesi Wawancara
-              <ArrowUpRight className="h-4 w-4" />
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-            <Link
-              href="/org-map"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-sm font-semibold ring-1 ring-white/20 transition"
-            >
-              Struktur & Piagam Organisasi
+            <Link href="/org-map" className="gov-btn-secondary">
+              Struktur &amp; Piagam Organisasi
             </Link>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
-      {/* 4 Bento KPI Cards */}
+      {/* 4 KPI Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-soft">
+        <div className="gov-card p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               Klaim Pra-Survei
             </span>
             <div className="p-2 rounded-lg bg-indigo-50 text-indigo-600">
-              <BarChart3 className="h-4 w-4" />
+              <BarChart3 className="h-4 w-4" aria-hidden="true" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
@@ -145,7 +138,7 @@ export default function ExecutiveDashboardPage() {
           </div>
           <div className="mt-3 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
             <div
-              className="h-full rounded-full bg-indigo-500 transition-all duration-500"
+              className="h-full rounded-full bg-indigo-500 transition-all duration-300"
               style={{ width: `${metrics.avgClaim}%` }}
             />
           </div>
@@ -154,13 +147,13 @@ export default function ExecutiveDashboardPage() {
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-soft">
+        <div className="gov-card p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               Skor Terverifikasi
             </span>
             <div className="p-2 rounded-lg bg-sky-50 text-sky-600">
-              <CheckCircle2 className="h-4 w-4" />
+              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
@@ -173,7 +166,7 @@ export default function ExecutiveDashboardPage() {
           </div>
           <div className="mt-3 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
             <div
-              className="h-full rounded-full bg-sky-500 transition-all duration-500"
+              className="h-full rounded-full bg-sky-500 transition-all duration-300"
               style={{ width: `${metrics.avgVerified}%` }}
             />
           </div>
@@ -182,18 +175,20 @@ export default function ExecutiveDashboardPage() {
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-soft">
+        <div className="gov-card p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               Optimism Gap
             </span>
             <div className="p-2 rounded-lg bg-amber-50 text-amber-600">
-              <TrendingDown className="h-4 w-4" />
+              <TrendingDown className="h-4 w-4" aria-hidden="true" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-3xl font-bold text-amber-600">
-              {metrics.optimismGap > 0 ? `+${metrics.optimismGap}%` : `${metrics.optimismGap}%`}
+              {metrics.optimismGap > 0
+                ? `+${metrics.optimismGap}%`
+                : `${metrics.optimismGap}%`}
             </span>
             <span className="text-xs font-medium text-amber-700">
               Bias Klaim vs Fakta
@@ -201,8 +196,10 @@ export default function ExecutiveDashboardPage() {
           </div>
           <div className="mt-3 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
             <div
-              className="h-full rounded-full bg-amber-500 transition-all duration-500"
-              style={{ width: `${Math.min(100, Math.max(0, metrics.optimismGap * 2))}%` }}
+              className="h-full rounded-full bg-amber-500 transition-all duration-300"
+              style={{
+                width: `${Math.min(100, Math.max(0, metrics.optimismGap * 2))}%`,
+              }}
             />
           </div>
           <p className="text-[11px] text-slate-500 mt-2">
@@ -210,13 +207,13 @@ export default function ExecutiveDashboardPage() {
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-soft">
+        <div className="gov-card p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               CAPA &amp; Risk Waiver
             </span>
             <div className="p-2 rounded-lg bg-rose-50 text-rose-600">
-              <ShieldAlert className="h-4 w-4" />
+              <ShieldAlert className="h-4 w-4" aria-hidden="true" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
@@ -229,7 +226,8 @@ export default function ExecutiveDashboardPage() {
           </div>
           <div className="mt-3 flex items-center gap-1.5">
             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
-              <Award className="h-3 w-3" /> Benchmark Terbaik: MEA03 ({ACTIVE_ORG_PROFILE.pkiUnitCode})
+              <Award className="h-3 w-3" aria-hidden="true" /> Benchmark: MEA03 (
+              {ACTIVE_ORG_PROFILE.pkiUnitCode})
             </span>
           </div>
           <p className="text-[11px] text-slate-500 mt-2">
@@ -238,26 +236,28 @@ export default function ExecutiveDashboardPage() {
         </div>
       </section>
 
-      {/* Bento Visualization Row: Radar Chart + Critical Hotspots */}
+      {/* Radar Chart + Critical Hotspots */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-soft p-6">
+        <div className="lg:col-span-7 gov-card p-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
             <div>
               <h2 className="text-base font-bold text-slate-900">
                 Peta Radar Kapabilitas COBIT 2019
               </h2>
               <p className="text-xs text-slate-500">
-                Visualisasi dinamis — perubahan skor di Workbench otomatis memperbarui grafik ini
+                Visualisasi dinamis — perubahan skor di Meja Wawancara otomatis memperbarui grafik ini
               </p>
             </div>
             <span className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20 self-start">
               Gate Level Naik: &gt;85% (Rating F)
             </span>
           </div>
-          <CobitRadarChart records={filteredRecords.length > 0 ? filteredRecords : records} />
+          <CobitRadarChart
+            records={filteredRecords.length > 0 ? filteredRecords : records}
+          />
         </div>
 
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-soft p-6 flex flex-col justify-between">
+        <div className="lg:col-span-5 gov-card p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
               <div>
@@ -268,7 +268,10 @@ export default function ExecutiveDashboardPage() {
                   Klik kartu untuk langsung memverifikasi di Meja Wawancara
                 </p>
               </div>
-              <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0" />
+              <AlertTriangle
+                className="h-5 w-5 text-amber-500 shrink-0"
+                aria-hidden="true"
+              />
             </div>
 
             <div className="space-y-3">
@@ -285,8 +288,8 @@ export default function ExecutiveDashboardPage() {
                       className="block p-3.5 rounded-xl border border-slate-200/90 hover:border-indigo-300 hover:bg-indigo-50/30 transition group"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold px-2 py-0.5 rounded bg-slate-900 text-white">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-xs font-bold px-2 py-0.5 rounded bg-slate-900 text-white shrink-0">
                             {item.objectiveId}
                           </span>
                           <span className="text-xs font-semibold text-slate-800 truncate">
@@ -304,7 +307,7 @@ export default function ExecutiveDashboardPage() {
                       </p>
                       <div className="mt-2 flex items-center justify-between text-[11px]">
                         <span className="text-slate-500">
-                          Kapabilitas Saat Ini:{" "}
+                          Kapabilitas:{" "}
                           <strong className="text-slate-800">
                             Level {item.achievedLevel}
                           </strong>{" "}
@@ -323,22 +326,23 @@ export default function ExecutiveDashboardPage() {
       </section>
 
       {/* Interactive Matrix Table */}
-      <section className="bg-white rounded-2xl border border-slate-200/80 shadow-soft overflow-hidden">
+      <section className="gov-card overflow-hidden">
         <div className="p-5 sm:p-6 border-b border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h2 className="text-base font-bold text-slate-900">
               Matriks Evaluasi Objektif COBIT 2019 &amp; Status Sequential Gate
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Suatu objektif wajib mencapai Rating F (&gt;85%) pada level berjalan sebelum membuka level kapabilitas berikutnya
+              Suatu objektif wajib mencapai Rating F (&gt;85%) pada level berjalan sebelum membuka level berikutnya
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 print:hidden">
             <select
+              aria-label="Filter unit kerja"
               value={unitFilter}
               onChange={(e) => setUnitFilter(e.target.value)}
-              className="px-2.5 py-1.5 text-xs font-bold rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              className="gov-select py-1.5"
             >
               <option value="ALL">Semua Unit</option>
               {activeSkep.units
@@ -353,20 +357,23 @@ export default function ExecutiveDashboardPage() {
               <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
+                aria-label="Cari kode atau nama unit"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari kode / unit..."
-                className="pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                className="gov-input pl-8 py-1.5"
               />
             </div>
-            <div className="flex items-center bg-slate-100 p-1 rounded-lg">
+            <div className="flex items-center bg-slate-100 p-1 rounded-xl">
               {DOMAIN_FILTERS.map((dom) => (
                 <button
                   key={dom}
+                  type="button"
+                  aria-pressed={domainFilter === dom}
                   onClick={() => setDomainFilter(dom)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
                     domainFilter === dom
-                      ? "bg-white text-indigo-700 shadow-sm"
+                      ? "bg-white text-indigo-700 shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
@@ -390,78 +397,98 @@ export default function ExecutiveDashboardPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/70 text-sm">
-              {filteredRecords.map((row) => {
-                const meta = getNPLFMeta(row.verifiedRating);
-                const gap = Number((row.claimScore - row.verifiedScore).toFixed(1));
-                const passedTarget = row.achievedLevel >= row.targetLevel;
+              {filteredRecords.length === 0 ? (
+                <tr>
+                  <td colSpan={6}>
+                    <EmptyState
+                      title="Tidak Ada Objektif yang Cocok dengan Filter"
+                      description="Coba ubah filter domain, unit kerja, atau kata kunci pencarian."
+                      actionLabel="Reset Semua Filter"
+                      onAction={() => {
+                        setDomainFilter("ALL");
+                        setUnitFilter("ALL");
+                        setSearchQuery("");
+                      }}
+                    />
+                  </td>
+                </tr>
+              ) : (
+                filteredRecords.map((row) => {
+                  const meta = getNPLFMeta(row.verifiedRating);
+                  const gap = Number(
+                    (row.claimScore - row.verifiedScore).toFixed(1)
+                  );
+                  const passedTarget = row.achievedLevel >= row.targetLevel;
 
-                return (
-                  <tr
-                    key={row.activityId}
-                    className="hover:bg-slate-50/70 transition"
-                  >
-                    <td className="py-4 px-5">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600/20">
-                          {row.objectiveId}
-                        </span>
-                        <span className="text-[11px] font-semibold text-slate-400">
-                          {row.domain}
-                        </span>
-                      </div>
-                      <p className="text-xs font-medium text-slate-800 mt-1">
-                        {row.objectiveName}
-                      </p>
-                    </td>
-
-                    <td className="py-4 px-4">
-                      <p className="text-xs font-semibold text-slate-800">
-                        {row.resolvedUnitLabel}
-                      </p>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
-                        {row.resolvedUnitCodes.join(" • ")} • {row.functionalScopeId}
-                      </p>
-                    </td>
-
-                    <td className="py-4 px-4">
-                      <div className="space-y-1.5">
-                        <div className="flex justify-between text-[11px]">
-                          <span className="text-slate-500">
-                            Klaim: <strong>{row.claimScore}%</strong>
+                  return (
+                    <tr
+                      key={row.activityId}
+                      className="hover:bg-slate-50/70 transition"
+                    >
+                      <td className="py-4 px-5">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600/20">
+                            {row.objectiveId}
                           </span>
-                          <span className="text-slate-900 font-semibold">
-                            Bukti: {row.verifiedScore}%
+                          <span className="text-[11px] font-semibold text-slate-400">
+                            {row.domain}
                           </span>
                         </div>
-                        <div className="h-2 w-full rounded-full bg-slate-100 relative overflow-hidden">
-                          <div
-                            className="absolute inset-y-0 left-0 bg-indigo-200 rounded-full"
-                            style={{ width: `${row.claimScore}%` }}
-                          />
-                          <div
-                            className="absolute inset-y-0 left-0 bg-sky-600 rounded-full transition-all duration-300"
-                            style={{ width: `${row.verifiedScore}%` }}
-                          />
+                        <p className="text-xs font-medium text-slate-800 mt-1">
+                          {row.objectiveName}
+                        </p>
+                      </td>
+
+                      <td className="py-4 px-4">
+                        <p className="text-xs font-semibold text-slate-800">
+                          {row.resolvedUnitLabel}
+                        </p>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          {row.resolvedUnitCodes.join(" • ")} •{" "}
+                          {row.functionalScopeId}
+                        </p>
+                      </td>
+
+                      <td className="py-4 px-4">
+                        <div className="space-y-1.5">
+                          <div className="flex justify-between text-[11px]">
+                            <span className="text-slate-500">
+                              Klaim: <strong>{row.claimScore}%</strong>
+                            </span>
+                            <span className="text-slate-900 font-semibold">
+                              Bukti: {row.verifiedScore}%
+                            </span>
+                          </div>
+                          <div className="h-2 w-full rounded-full bg-slate-100 relative overflow-hidden">
+                            <div
+                              className="absolute inset-y-0 left-0 bg-indigo-200 rounded-full"
+                              style={{ width: `${row.claimScore}%` }}
+                            />
+                            <div
+                              className="absolute inset-y-0 left-0 bg-sky-600 rounded-full transition-all duration-300"
+                              style={{ width: `${row.verifiedScore}%` }}
+                            />
+                          </div>
+                          {gap > 15 && (
+                            <p className="text-[10px] text-amber-700 font-medium">
+                              Selisih optimisme -{gap}%
+                            </p>
+                          )}
                         </div>
-                        {gap > 15 && (
-                          <p className="text-[10px] text-amber-700 font-medium">
-                            Selisih optimisme -{gap}%
-                          </p>
-                        )}
-                      </div>
-                    </td>
+                      </td>
 
-                    <td className="py-4 px-4">
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${meta.badgeClass}`}
-                      >
-                        <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
-                        {row.verifiedRating} • {meta.label.split(" ")[0]}
-                      </span>
-                    </td>
+                      <td className="py-4 px-4">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${meta.badgeClass}`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`}
+                          />
+                          {row.verifiedRating} • {meta.label.split(" ")[0]}
+                        </span>
+                      </td>
 
-                    <td className="py-4 px-4">
-                      <div className="flex items-center gap-2">
+                      <td className="py-4 px-4">
                         <span
                           className={`text-xs font-bold px-2.5 py-1 rounded-lg ${
                             passedTarget
@@ -471,21 +498,21 @@ export default function ExecutiveDashboardPage() {
                         >
                           Lvl {row.achievedLevel} / Target {row.targetLevel}
                         </span>
-                      </div>
-                    </td>
+                      </td>
 
-                    <td className="py-4 px-5 text-right print:hidden">
-                      <Link
-                        href={`/workbench?unit=${row.resolvedUnitCodes[0]}&act=${row.activityId}`}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition"
-                      >
-                        Wawancara
-                        <ArrowUpRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </td>
-                  </tr>
-                );
-              })}
+                      <td className="py-4 px-5 text-right print:hidden">
+                        <Link
+                          href={`/workbench?unit=${row.resolvedUnitCodes[0]}&act=${row.activityId}`}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition"
+                        >
+                          Wawancara
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>

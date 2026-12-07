@@ -28,7 +28,7 @@ export default function PlaybookGuidePage() {
             Buku Panduan Operasional &amp; Matriks Hak Akses
           </span>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-            Panduan Penggunaan Sistem Governin v3.7 (COBIT 2019)
+            Panduan Penggunaan Sistem Governin v4.0 (COBIT 2019)
           </h1>
           <p className="text-sm text-slate-300 leading-relaxed">
             Pedoman langkah demi langkah bagi <strong>Governance &amp; Policy Department</strong> selaku penanggung jawab penuh tata kelola bisnis digital, serta seluruh <strong>Departemen, Divisi, &amp; Pimpinan {ACTIVE_ORG_PROFILE.orgLegalName}</strong>.

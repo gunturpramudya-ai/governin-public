@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
 import { GovernanceProvider } from "@/context/GovernanceStore";
 import AppShell from "@/components/layout/AppShell";
 
 export const metadata: Metadata = {
-  title: "GOVERNIN v2 — COBIT 2019 Governance & Policy Workbench",
-  description:
-    "Enterprise COBIT 2019 Assessor Workbench, Guided Survey & CAPA Remediation Platform — PT Nusantara Digital Tbk — COBIT 2019 Governance Suite",
+  title: `GOVERNIN v4.0 — ${ACTIVE_ORG_PROFILE.orgShortName} COBIT 2019 Governance Suite`,
+  description: `Platform Tata Kelola TI Berbasis COBIT 2019, Design Factors Studio, Evidence Vault S3 SHA-256 & WORM Audit Trail — ${ACTIVE_ORG_PROFILE.orgLegalName}`,
 };
 
 export default function RootLayout({

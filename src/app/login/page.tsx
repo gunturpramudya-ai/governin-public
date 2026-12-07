@@ -123,7 +123,7 @@ function LoginInner() {
               <div className="flex items-center gap-2">
                 <span className="text-xl font-bold tracking-tight">GOVERNIN</span>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30">
-                  v3.7 • COBIT 2019
+                  v4.0 • COBIT 2019
                 </span>
               </div>
               <p className="text-xs text-slate-400">

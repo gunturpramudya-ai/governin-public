@@ -24,6 +24,9 @@ import {
   generateCampaignCode,
   summarizeCampaignMetrics,
 } from "@/lib/campaign-manager";
+import PageHeader from "@/components/ui/PageHeader";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { SkeletonCardList } from "@/components/ui/FeedbackStates";
 
 function getStatusBadge(status: CampaignStatusType): {
   label: string;
@@ -69,6 +72,8 @@ export default function CampaignsPage() {
   const [notes, setNotes] = useState<string>(
     "Siklus evaluasi semesteran untuk memantau progres CAPA dan kenaikan Capability Level lintas unit."
   );
+
+  const [lockConfirmCampaign, setLockConfirmCampaign] = useState<CampaignCycleRecord | null>(null);
 
   // Comparison selectors
   const [baseCampaignId, setBaseCampaignId] = useState<string>("");
@@ -232,32 +237,26 @@ export default function CampaignsPage() {
 
   return (
     <div className="space-y-7">
-      {/* Hero Banner */}
-      <div className="rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-8 shadow-lg">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div className="max-w-3xl space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-cyan-300 text-xs font-semibold ring-1 ring-white/15">
-              <CalendarRange className="h-3.5 w-3.5" />
-              Multi-Campaign Semester Management • {activeSkep.skepNumber}
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              Manajemen Periode / Kampanye Asesmen Semester
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Kelola siklus evaluasi berkala lintas semester (misalnya <strong>Semester II-2026</strong> vs <strong>Semester I-2027</strong>), kunci periode yang telah selesai sebagai arsip <em>read-only</em>, dan bandingkan kenaikan skor verifikasi serta <em>Capability Level</em> antar-periode.
-            </p>
-          </div>
-
+      <PageHeader
+        eyebrow={`Multi-Campaign Semester Management • ${activeSkep.skepNumber}`}
+        icon={CalendarRange}
+        title="Manajemen Periode & Kampanye Asesmen Semester"
+        description={
+          <span>
+            Kelola siklus evaluasi berkala lintas semester, kunci periode yang telah selesai sebagai arsip <em>read-only</em>, dan bandingkan kenaikan skor verifikasi serta <em>Capability Level</em> antar-periode.
+          </span>
+        }
+        actions={
           <button
             type="button"
             onClick={() => void loadCampaigns()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold ring-1 ring-white/20 transition self-start"
+            className="gov-btn-secondary"
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
             Segarkan Periode
           </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Create New Semester Campaign + Existing Periods List */}
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
@@ -407,9 +406,7 @@ export default function CampaignsPage() {
           </div>
 
           {loading ? (
-            <p className="text-xs text-slate-500 py-6 text-center">
-              Memuat daftar kampanye semester dari PostgreSQL...
-            </p>
+            <SkeletonCardList count={2} />
           ) : (
             <div className="space-y-3">
               {campaigns.map((cmp) => {
@@ -518,11 +515,7 @@ export default function CampaignsPage() {
                           {cmp.status !== "LOCKED_ARCHIVED" ? (
                             <button
                               type="button"
-                              onClick={() =>
-                                void handleUpdateCampaign(cmp, {
-                                  status: "LOCKED_ARCHIVED",
-                                })
-                              }
+                              onClick={() => setLockConfirmCampaign(cmp)}
                               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition"
                             >
                               <Lock className="h-3.5 w-3.5" />
@@ -560,6 +553,23 @@ export default function CampaignsPage() {
           )}
         </div>
       </section>
+
+      <ConfirmDialog
+        open={Boolean(lockConfirmCampaign)}
+        title={`Kunci & Arsipkan Periode ${lockConfirmCampaign?.code ?? ""}?`}
+        description="Periode yang dikunci akan dibekukan sebagai arsip read-only untuk perbandingan tren antar-semester."
+        confirmLabel="Ya, Kunci & Arsipkan"
+        tone="warning"
+        onConfirm={() => {
+          if (lockConfirmCampaign) {
+            void handleUpdateCampaign(lockConfirmCampaign, {
+              status: "LOCKED_ARCHIVED",
+            });
+          }
+          setLockConfirmCampaign(null);
+        }}
+        onCancel={() => setLockConfirmCampaign(null)}
+      />
 
       {/* Period-over-Period Trend & Capability Delta Matrix */}
       <section className="bg-white rounded-2xl border border-slate-200/90 shadow-soft overflow-hidden">

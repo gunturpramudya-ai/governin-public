@@ -15,6 +15,9 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useGovernanceStore } from "@/context/GovernanceStore";
+import { humanizeAuditAction } from "@/lib/ux-helpers";
+import PageHeader from "@/components/ui/PageHeader";
+import { EmptyState, TableRowsSkeleton } from "@/components/ui/FeedbackStates";
 
 interface AuditLogEntry {
   id: string;
@@ -195,54 +198,43 @@ export default function LiveAuditTrailPage() {
     "APPROVE_EVIDENCE_GOV",
     "ISSUE_BERITA_ACARA",
     "COUNTERSIGN_BERITA_ACARA",
+    "CREATE_COBIT_QUESTION",
+    "EDIT_COBIT_QUESTION",
+    "DELETE_COBIT_QUESTION",
+    "CREATE_ASSESSMENT_CAMPAIGN",
+    "LOCK_CAMPAIGN_PERIOD",
     "VERIFY_WORM_PROTECTION",
   ];
 
   return (
     <div className="space-y-6">
-      {/* Hero Banner */}
-      <div className="rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-8 shadow-lg">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div className="max-w-3xl space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-emerald-300 text-xs font-semibold ring-1 ring-white/15">
-              <Lock className="h-3.5 w-3.5" />
-              Tamper-Evident PostgreSQL Audit Trail (Append-Only WORM)
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              Live Multi-User Audit Trail &amp; Bukti Imutabilitas
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Merekam secara otomatis setiap aktivitas login, pengisian pra-survei departemen, penetapan skor verifikasi wawancara <strong>{ACTIVE_ORG_PROFILE.governanceUnitCode}</strong>, perubahan Target Direktorat, tindak lanjut <strong>CAPA</strong>, hingga penerbitan <strong>Berita Acara Resmi</strong>. Dilindungi <em>trigger</em> PostgreSQL{" "}
-              <code className="text-cyan-300 font-mono">
-                trg_audit_log_immutable
-              </code>{" "}
-              yang menolak perintah <code>UPDATE</code> maupun <code>DELETE</code>.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2.5 shrink-0">
+      <PageHeader
+        eyebrow="Append-Only WORM • PostgreSQL Trigger trg_audit_log_immutable"
+        icon={Lock}
+        title="Jejak Audit Imutabel & Bukti Integritas"
+        description={
+          <span>
+            Merekam secara otomatis setiap sesi login, survei unit, verifikasi wawancara <strong>{ACTIVE_ORG_PROFILE.governanceUnitCode}</strong>, pengelolaan bank pertanyaan, siklus semester, hingga penerbitan Berita Acara Resmi.
+          </span>
+        }
+        actions={
+          <>
             <button
               type="button"
               disabled={testingWorm}
               onClick={handleTestWormProtection}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-bold shadow-md transition"
+              className="gov-btn-primary bg-emerald-600 hover:bg-emerald-700"
             >
-              <ShieldCheck className="h-4 w-4" />
-              {testingWorm
-                ? "Menguji Trigger PostgreSQL..."
-                : "Uji Proteksi Anti-Hapus (WORM)"}
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              {testingWorm ? "Menguji Trigger..." : "Uji Proteksi WORM"}
             </button>
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold ring-1 ring-white/20 transition"
-            >
-              <Download className="h-4 w-4" />
-              Ekspor CSV Audit
+            <button type="button" onClick={handleExportCsv} className="gov-btn-secondary">
+              <Download className="h-4 w-4" aria-hidden="true" />
+              Ekspor CSV
             </button>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* 4 Summary Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -365,15 +357,22 @@ export default function LiveAuditTrailPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/70">
-              {logs.length === 0 ? (
+              {loading ? (
+                <TableRowsSkeleton rows={5} cols={6} />
+              ) : logs.length === 0 ? (
                 <tr>
-                  <td
-                    colSpan={6}
-                    className="py-10 text-center text-xs text-slate-500"
-                  >
-                    {loading
-                      ? "Memuat jejak audit dari PostgreSQL..."
-                      : "Belum ada rekaman jejak audit yang cocok dengan filter."}
+                  <td colSpan={6}>
+                    <EmptyState
+                      icon={History}
+                      title="Tidak Ada Rekaman Jejak Audit"
+                      description="Ubah filter unit kerja, jenis aksi, atau kata kunci pencarian."
+                      actionLabel="Reset Filter"
+                      onAction={() => {
+                        setUnitFilter("ALL");
+                        setActionFilter("ALL");
+                        setSearchQuery("");
+                      }}
+                    />
                   </td>
                 </tr>
               ) : (
@@ -407,6 +406,9 @@ export default function LiveAuditTrailPage() {
                           <span
                             className={`inline-block text-[11px] font-bold px-2.5 py-1 rounded-full ${badgeCls}`}
                           >
+                            {humanizeAuditAction(log.action)}
+                          </span>
+                          <span className="block font-mono text-[10px] text-slate-400 mt-0.5">
                             {log.action}
                           </span>
                         </td>

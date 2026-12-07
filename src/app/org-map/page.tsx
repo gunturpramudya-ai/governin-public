@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 import { useGovernanceStore } from "@/context/GovernanceStore";
 import { isGovernanceOperator } from "@/lib/auth";
+import ModalDialog from "@/components/ui/ModalDialog";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { OrgUnitNode, ThreeLinesRoleType, UnitType } from "@/types/cobit";
 
 function getRoleBadge(role: ThreeLinesRoleType, isPki: boolean, isQaTesting = false) {
@@ -97,6 +99,7 @@ export default function OrganizationMapPage() {
   const [newSkepDate, setNewSkepDate] = useState("2027-01-02");
 
   const [showAddUnitModal, setShowAddUnitModal] = useState(false);
+  const [confirmDeleteUnitCode, setConfirmDeleteUnitCode] = useState<string | null>(null);
   const [addCode, setAddCode] = useState("");
   const [addName, setAddName] = useState("");
   const [addParent, setAddParent] = useState(ACTIVE_ORG_PROFILE.defaultDivisionCode);
@@ -514,10 +517,7 @@ export default function OrganizationMapPage() {
                   selectedUnit.unitType !== "DIVISION" && (
                     <button
                       type="button"
-                      onClick={() => {
-                        deleteUnitFromActiveSkep(selectedUnit.code);
-                        pushToast(`Unit ${selectedUnit.name} Dihapus`);
-                      }}
+                      onClick={() => setConfirmDeleteUnitCode(selectedUnit.code)}
                       className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100"
                     >
                       <Trash2 className="h-3.5 w-3.5" /> Hapus Unit
@@ -770,204 +770,165 @@ export default function OrganizationMapPage() {
         </section>
       )}
 
-      {/* Optional Modal 1: Clone New SKEP */}
-      {showCloneModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">
-                Buat Versi SKEP Baru (Jika Bulan Depan Ganti Struktur)
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowCloneModal(false)}
-                className="text-slate-400 hover:text-slate-700"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleCreateClone} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Nomor SKEP Baru
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newSkepNo}
-                  onChange={(e) => setNewSkepNo(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 font-mono"
-                />
-              </div>
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Nama / Perihal SKEP
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newSkepTitle}
-                  onChange={(e) => setNewSkepTitle(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200"
-                />
-              </div>
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Tanggal Berlaku
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={newSkepDate}
-                  onChange={(e) => setNewSkepDate(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200"
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowCloneModal(false)}
-                  className="px-4 py-2 rounded-xl font-semibold text-slate-600 hover:bg-slate-100"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl font-bold bg-indigo-600 text-white hover:bg-indigo-700"
-                >
-                  Salin dari {activeSkep.skepNumber}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={Boolean(confirmDeleteUnitCode)}
+        title={`Hapus Unit [${confirmDeleteUnitCode ?? ""}] dari ${activeSkep.skepNumber}?`}
+        description="Unit kerja akan dihapus dari versi struktur aktif ini. Kuesioner dan CAPA yang terikat pada jangkar fungsional (FUNC_*) tetap aman dan dapat dialihkan ke unit lain."
+        confirmLabel="Ya, Hapus Unit"
+        tone="danger"
+        onConfirm={() => {
+          if (confirmDeleteUnitCode) {
+            deleteUnitFromActiveSkep(confirmDeleteUnitCode);
+            pushToast(`Unit [${confirmDeleteUnitCode}] Dihapus dari ${activeSkep.skepNumber}`);
+          }
+          setConfirmDeleteUnitCode(null);
+        }}
+        onCancel={() => setConfirmDeleteUnitCode(null)}
+      />
 
-      {/* Optional Modal 2: Add Unit with Full Tupoksi */}
-      {showAddUnitModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">
-                Tambah Departemen / Unit pada {activeSkep.skepNumber}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowAddUnitModal(false)}
-                className="text-slate-400 hover:text-slate-700"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleAddUnit} className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Kode Unit
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="SEC"
-                    value={addCode}
-                    onChange={(e) => setAddCode(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 font-mono uppercase"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Tipe Unit
-                  </label>
-                  <select
-                    value={addType}
-                    onChange={(e) => setAddType(e.target.value as UnitType)}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-white"
-                  >
-                    <option value="DEPARTMENT">Department</option>
-                    <option value="AGILE_TRIBE">Agile Tribe</option>
-                    <option value="DIVISION">Division</option>
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Nama Resmi Unit Sesuai SKEP
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={addName}
-                  onChange={(e) => setAddName(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200"
-                />
-              </div>
-              {addType !== "DIVISION" && (
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Induk Divisi
-                    </label>
-                    <select
-                      value={addParent}
-                      onChange={(e) => setAddParent(e.target.value)}
-                      className="w-full p-2.5 rounded-xl border border-slate-200 bg-white"
-                    >
-                      {divisions.map((d) => (
-                        <option key={d.code} value={d.code}>
-                          {d.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">
-                      Peran Three Lines
-                    </label>
-                    <select
-                      value={addRole}
-                      onChange={(e) =>
-                        setAddRole(e.target.value as ThreeLinesRoleType)
-                      }
-                      className="w-full p-2.5 rounded-xl border border-slate-200 bg-white"
-                    >
-                      <option value="FIRST_LINE">1st Line</option>
-                      <option value="SECOND_LINE_VERIFIER">2nd Line Verifier</option>
-                      <option value="SECOND_LINE_OPERATOR">2nd Line Operator</option>
-                    </select>
-                  </div>
-                </div>
-              )}
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Daftar Lengkap Butir Tupoksi SKEP (1 baris = 1 butir):
-                </label>
-                <textarea
-                  rows={4}
-                  value={addTupoksiRaw}
-                  onChange={(e) => setAddTupoksiRaw(e.target.value)}
-                  placeholder="Tempel seluruh butir tupoksi resmi dari dokumen SKEP baru..."
-                  className="w-full p-2.5 rounded-xl border border-slate-200"
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddUnitModal(false)}
-                  className="px-4 py-2 rounded-xl font-semibold text-slate-600 hover:bg-slate-100"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl font-bold bg-indigo-600 text-white hover:bg-indigo-700"
-                >
-                  Simpan Unit
-                </button>
-              </div>
-            </form>
+      <ModalDialog
+        open={showCloneModal}
+        onClose={() => setShowCloneModal(false)}
+        title="Buat Versi Struktur Organisasi Baru"
+        subtitle={`Menyalin seluruh unit & mandat dari ${activeSkep.skepNumber} tanpa merusak arsip lama.`}
+        maxWidthClass="max-w-md"
+      >
+        <form onSubmit={handleCreateClone} className="space-y-3 text-xs">
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">Nomor SK / Piagam Baru</label>
+            <input
+              type="text"
+              required
+              value={newSkepNo}
+              onChange={(e) => setNewSkepNo(e.target.value)}
+              className="gov-input font-mono"
+            />
           </div>
-        </div>
-      )}
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">Nama / Perihal Struktur</label>
+            <input
+              type="text"
+              required
+              value={newSkepTitle}
+              onChange={(e) => setNewSkepTitle(e.target.value)}
+              className="gov-input"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">Tanggal Berlaku</label>
+            <input
+              type="date"
+              required
+              value={newSkepDate}
+              onChange={(e) => setNewSkepDate(e.target.value)}
+              className="gov-input"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onClick={() => setShowCloneModal(false)} className="gov-btn-secondary">
+              Batal
+            </button>
+            <button type="submit" className="gov-btn-primary">
+              Salin dari {activeSkep.skepNumber}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
+
+      <ModalDialog
+        open={showAddUnitModal}
+        onClose={() => setShowAddUnitModal(false)}
+        title={`Tambah Unit Kerja pada ${activeSkep.skepNumber}`}
+        maxWidthClass="max-w-lg"
+      >
+        <form onSubmit={handleAddUnit} className="space-y-3 text-xs">
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Kode Unit</label>
+              <input
+                type="text"
+                required
+                placeholder="SEC"
+                value={addCode}
+                onChange={(e) => setAddCode(e.target.value)}
+                className="gov-input font-mono uppercase"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Tipe Unit</label>
+              <select
+                value={addType}
+                onChange={(e) => setAddType(e.target.value as UnitType)}
+                className="gov-select w-full"
+              >
+                <option value="DEPARTMENT">Department</option>
+                <option value="AGILE_TRIBE">Agile Tribe</option>
+                <option value="DIVISION">Division</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">Nama Resmi Unit</label>
+            <input
+              type="text"
+              required
+              value={addName}
+              onChange={(e) => setAddName(e.target.value)}
+              className="gov-input"
+            />
+          </div>
+          {addType !== "DIVISION" && (
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Induk Divisi</label>
+                <select
+                  value={addParent}
+                  onChange={(e) => setAddParent(e.target.value)}
+                  className="gov-select w-full"
+                >
+                  {divisions.map((d) => (
+                    <option key={d.code} value={d.code}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Peran Three Lines</label>
+                <select
+                  value={addRole}
+                  onChange={(e) => setAddRole(e.target.value as ThreeLinesRoleType)}
+                  className="gov-select w-full"
+                >
+                  <option value="FIRST_LINE">1st Line</option>
+                  <option value="SECOND_LINE_VERIFIER">2nd Line Verifier</option>
+                  <option value="SECOND_LINE_OPERATOR">2nd Line Operator</option>
+                </select>
+              </div>
+            </div>
+          )}
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">
+              Daftar Lengkap Butir Tupoksi (1 baris = 1 butir):
+            </label>
+            <textarea
+              rows={4}
+              value={addTupoksiRaw}
+              onChange={(e) => setAddTupoksiRaw(e.target.value)}
+              placeholder="Tempel seluruh butir tupoksi resmi..."
+              className="gov-input"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onClick={() => setShowAddUnitModal(false)} className="gov-btn-secondary">
+              Batal
+            </button>
+            <button type="submit" className="gov-btn-primary">
+              Simpan Unit
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
     </div>
   );
 }

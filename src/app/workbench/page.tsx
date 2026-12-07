@@ -45,6 +45,7 @@ import {
   OrgUnitNode,
   TargetCapabilityLevel,
 } from "@/types/cobit";
+import { EmptyState } from "@/components/ui/FeedbackStates";
 
 const PRESETS = [
   { code: "N", label: "Not Achieved (10%)", design: 10, exec: 10 },
@@ -364,6 +365,20 @@ function WorkbenchInner() {
           </div>
         </div>
 
+        {filteredUnitCards.length === 0 ? (
+          <div className="gov-card">
+            <EmptyState
+              icon={Building2}
+              title="Unit Kerja Tidak Ditemukan"
+              description="Tidak ada kode unit, nama departemen, atau objektif COBIT yang cocok dengan pencarian Anda."
+              actionLabel="Reset Pencarian Unit"
+              onAction={() => {
+                setGroupFilter("ALL");
+                setUnitSearch("");
+              }}
+            />
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filteredUnitCards.map((card) => {
             const isDivision = card.unit.unitType === "DIVISION";
@@ -448,6 +463,7 @@ function WorkbenchInner() {
             );
           })}
         </div>
+        )}
       </div>
     );
   }
@@ -524,6 +540,24 @@ function WorkbenchInner() {
     baseEvidenceItems: current.evidenceItems,
   });
 
+  const savedDim = current.levelScores[activeEvalLevel];
+  const isDirtyLevel =
+    designScore !== savedDim.designScore ||
+    execScore !== savedDim.executionScore ||
+    notes !== savedDim.notes ||
+    checkedIdx.length !== savedDim.checkedEvidenceIdx.length ||
+    checkedIdx.some((v, idx) => v !== savedDim.checkedEvidenceIdx[idx]);
+
+  const currentObjIdx = unitObjectives.findIndex(
+    (o) => o.activityId === current.activityId
+  );
+  const prevObjective =
+    currentObjIdx > 0 ? unitObjectives[currentObjIdx - 1] : null;
+  const nextObjective =
+    currentObjIdx >= 0 && currentObjIdx < unitObjectives.length - 1
+      ? unitObjectives[currentObjIdx + 1]
+      : null;
+
   const optimismDelta = Number(
     (current.claimScore - activeVerifiedScore).toFixed(1)
   );
@@ -532,7 +566,7 @@ function WorkbenchInner() {
     if (!canScoreAssessor) {
       pushToast(
         `Akses Khusus [${ACTIVE_ORG_PROFILE.governanceUnitCode}] ${ACTIVE_ORG_PROFILE.governanceUnitName}`,
-        "Penetapan skor verifikasi tata kelola berada penuh di GPO.",
+        `Penetapan skor verifikasi tata kelola berada penuh di ${ACTIVE_ORG_PROFILE.governanceUnitCode}.`,
         "warning"
       );
       return;
@@ -1080,18 +1114,31 @@ function WorkbenchInner() {
             </div>
           )}
 
-          {/* Dimension 1 Slider */}
+          {/* Dimension 1 Slider + Direct Numeric Input */}
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
-            <div className="flex justify-between items-center">
-              <label className="text-xs font-bold text-slate-800">
+            <div className="flex justify-between items-center gap-2">
+              <label htmlFor="wb-design-num" className="text-xs font-bold text-slate-800">
                 1. Keberadaan Desain / Standar Level {activeEvalLevel} (Bobot 40%)
               </label>
-              <span className="text-sm font-bold text-indigo-700">
-                {designScore}%
-              </span>
+              <div className="flex items-center gap-1">
+                <input
+                  id="wb-design-num"
+                  type="number"
+                  min={0}
+                  max={100}
+                  disabled={!canScoreAssessor}
+                  value={designScore}
+                  onChange={(e) =>
+                    setDesignScore(Math.max(0, Math.min(100, Number(e.target.value) || 0)))
+                  }
+                  className="w-16 px-2 py-1 text-right text-xs font-bold text-indigo-700 rounded-lg border border-slate-300 bg-white"
+                />
+                <span className="text-xs font-bold text-slate-500">%</span>
+              </div>
             </div>
             <input
               type="range"
+              aria-label="Slider Keberadaan Desain"
               min={0}
               max={100}
               disabled={!canScoreAssessor}
@@ -1106,18 +1153,31 @@ function WorkbenchInner() {
             </div>
           </div>
 
-          {/* Dimension 2 Slider */}
+          {/* Dimension 2 Slider + Direct Numeric Input */}
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
-            <div className="flex justify-between items-center">
-              <label className="text-xs font-bold text-slate-800">
+            <div className="flex justify-between items-center gap-2">
+              <label htmlFor="wb-exec-num" className="text-xs font-bold text-slate-800">
                 2. Konsistensi Bukti Pelaksanaan Level {activeEvalLevel} (Bobot 60%)
               </label>
-              <span className="text-sm font-bold text-sky-700">
-                {execScore}%
-              </span>
+              <div className="flex items-center gap-1">
+                <input
+                  id="wb-exec-num"
+                  type="number"
+                  min={0}
+                  max={100}
+                  disabled={!canScoreAssessor}
+                  value={execScore}
+                  onChange={(e) =>
+                    setExecScore(Math.max(0, Math.min(100, Number(e.target.value) || 0)))
+                  }
+                  className="w-16 px-2 py-1 text-right text-xs font-bold text-sky-700 rounded-lg border border-slate-300 bg-white"
+                />
+                <span className="text-xs font-bold text-slate-500">%</span>
+              </div>
             </div>
             <input
               type="range"
+              aria-label="Slider Konsistensi Bukti Pelaksanaan"
               min={0}
               max={100}
               disabled={!canScoreAssessor}
@@ -1173,23 +1233,56 @@ function WorkbenchInner() {
             />
           </div>
 
+          {isDirtyLevel && canScoreAssessor && (
+            <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-900 flex items-center justify-between">
+              <span>Perubahan skor / catatan pada Level {activeEvalLevel} belum disimpan.</span>
+              <span className="font-mono text-[10px] uppercase">Draft</span>
+            </div>
+          )}
+
           {canScoreAssessor && (
-            <div className="flex flex-wrap items-center gap-3 pt-1 print:hidden">
+            <div className="flex flex-wrap items-center gap-2.5 pt-1 print:hidden">
               <button
                 type="button"
                 onClick={handleSaveVerification}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition"
+                className="flex-1 gov-btn-primary"
               >
-                <Save className="h-4 w-4" />
+                <Save className="h-4 w-4" aria-hidden="true" />
                 Simpan Skor Level {activeEvalLevel} ({current.objectiveId})
               </button>
               <button
                 type="button"
                 onClick={handleCreateAutoCapa}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[38px] rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition"
               >
-                <FilePlus2 className="h-4 w-4" />
+                <FilePlus2 className="h-4 w-4" aria-hidden="true" />
                 + Buat Tiket CAPA
+              </button>
+            </div>
+          )}
+
+          {(prevObjective || nextObjective) && (
+            <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs print:hidden">
+              <button
+                type="button"
+                disabled={!prevObjective}
+                onClick={() => prevObjective && handleSelectObjective(prevObjective)}
+                className="gov-btn-secondary py-1.5"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                {prevObjective ? prevObjective.objectiveId : "Awal"}
+              </button>
+              <span className="text-[11px] text-slate-400">
+                Objektif {currentObjIdx + 1} dari {unitObjectives.length}
+              </span>
+              <button
+                type="button"
+                disabled={!nextObjective}
+                onClick={() => nextObjective && handleSelectObjective(nextObjective)}
+                className="gov-btn-secondary py-1.5"
+              >
+                {nextObjective ? nextObjective.objectiveId : "Selesai"}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
           )}

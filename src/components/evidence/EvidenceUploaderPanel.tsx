@@ -1,9 +1,9 @@
 "use client";
 
 import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
-
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
+  AlertCircle,
   CheckCircle2,
   Copy,
   Download,
@@ -16,10 +16,10 @@ import {
   ShieldAlert,
   ShieldCheck,
   UploadCloud,
-  X,
 } from "lucide-react";
 import { useGovernanceStore } from "@/context/GovernanceStore";
 import { isGovernanceOperator } from "@/lib/auth";
+import ModalDialog from "@/components/ui/ModalDialog";
 
 export interface VaultEvidenceItem {
   id: string;
@@ -57,6 +57,17 @@ interface EvidenceUploaderPanelProps {
   onUploaded?: (item: VaultEvidenceItem) => void;
 }
 
+const MAX_CLIENT_FILE_BYTES = 15 * 1024 * 1024;
+const ALLOWED_CLIENT_MIMES = new Set([
+  "application/pdf",
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/webp",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+]);
+
 async function computeBrowserSha256Hex(file: File): Promise<string> {
   const buf = await file.arrayBuffer();
   const digest = await window.crypto.subtle.digest("SHA-256", buf);
@@ -90,6 +101,7 @@ export default function EvidenceUploaderPanel({
   const [loadingList, setLoadingList] = useState<boolean>(false);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [clientHashPreview, setClientHashPreview] = useState<string>("");
   const [notes, setNotes] = useState<string>("");
   const [uploading, setUploading] = useState<boolean>(false);
@@ -128,9 +140,37 @@ export default function EvidenceUploaderPanel({
   }, [fetchItems]);
 
   const handleFileChosen = async (file: File | null) => {
-    setSelectedFile(file);
+    setFileError(null);
     setClientHashPreview("");
-    if (!file) return;
+
+    if (!file) {
+      setSelectedFile(null);
+      return;
+    }
+
+    if (file.size <= 0) {
+      setSelectedFile(null);
+      setFileError("Berkas yang dipilih kosong (0 byte).");
+      return;
+    }
+
+    if (file.size > MAX_CLIENT_FILE_BYTES) {
+      setSelectedFile(null);
+      setFileError(
+        `Ukuran berkas (${formatBytes(file.size)}) melebihi batas maksimum 15 MB.`
+      );
+      return;
+    }
+
+    if (file.type && !ALLOWED_CLIENT_MIMES.has(file.type)) {
+      setSelectedFile(null);
+      setFileError(
+        "Format berkas tidak didukung. Gunakan PDF, PNG, JPG, WEBP, DOCX, atau XLSX."
+      );
+      return;
+    }
+
+    setSelectedFile(file);
     try {
       const hash = await computeBrowserSha256Hex(file);
       setClientHashPreview(hash);
@@ -142,6 +182,7 @@ export default function EvidenceUploaderPanel({
   const handleUploadSubmit = async () => {
     if (!selectedFile) return;
     setUploading(true);
+    setFileError(null);
 
     try {
       const fd = new FormData();
@@ -163,11 +204,10 @@ export default function EvidenceUploaderPanel({
 
       const data = await res.json();
       if (!res.ok) {
-        pushToast(
-          "Gagal Mengunggah Bukti",
-          data.message || "Periksa format PDF/Gambar (maks. 15 MB).",
-          "warning"
-        );
+        const msg =
+          data.message || "Gagal mengunggah berkas. Periksa format & ukuran.";
+        setFileError(msg);
+        pushToast("Gagal Mengunggah Bukti", msg, "warning");
         return;
       }
 
@@ -184,13 +224,14 @@ export default function EvidenceUploaderPanel({
       pushToast(
         `Bukti Tersimpan di ${
           savedItem.storageDriver === "MINIO_S3"
-            ? "MinIO S3 Vault"
+            ? "S3 Evidence Vault"
             : "Local Vault"
         }`,
-        `SHA-256 cocok 100%: ${savedItem.sha256Hash.slice(0, 16)}...`,
+        `SHA-256 tervalidasi: ${savedItem.sha256Hash.slice(0, 16)}...`,
         "success"
       );
     } catch {
+      setFileError("Gangguan jaringan saat menghubungi /api/evidence.");
       pushToast(
         "Gangguan Jaringan Upload",
         "Tidak dapat menghubungi endpoint /api/evidence.",
@@ -216,7 +257,7 @@ export default function EvidenceUploaderPanel({
       if (!res.ok) {
         pushToast(
           "Verifikasi Gagal",
-          data.message || "Periksa hak akses atau koneksi MinIO S3.",
+          data.message || "Periksa hak akses atau koneksi S3.",
           "warning"
         );
         return;
@@ -227,7 +268,7 @@ export default function EvidenceUploaderPanel({
         pushToast(
           markApproved
             ? `Bukti Disahkan ${ACTIVE_ORG_PROFILE.governanceUnitCode} & SHA-256 Valid!`
-            : `Keaslian SHA-256 Terbukti Utuh (Tamper-Free)!`,
+            : "Keaslian SHA-256 Terbukti Utuh (Tamper-Free)!",
           `Hash objek di ${item.bucketName} identik: ${data.recomputedSha256.slice(
             0,
             20
@@ -236,7 +277,7 @@ export default function EvidenceUploaderPanel({
         );
       } else {
         pushToast(
-          "PERINGATAN: KETIDAKCOCOKAN HASH SHA-256!",
+          "Peringatan: Ketidakcocokan Hash SHA-256!",
           "Berkas di storage berbeda dari sidik jari asli saat diunggah.",
           "warning"
         );
@@ -252,16 +293,11 @@ export default function EvidenceUploaderPanel({
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       navigator.clipboard.writeText(hash);
     }
-    pushToast(
-      "Hash SHA-256 Tersalin",
-      hash,
-      "info"
-    );
+    pushToast("Hash SHA-256 Tersalin", hash, "info");
   };
 
   return (
     <div className="space-y-3">
-      {/* Dropzone & Upload Picker */}
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -274,24 +310,22 @@ export default function EvidenceUploaderPanel({
           const dropped = e.dataTransfer.files?.[0] ?? null;
           if (dropped) void handleFileChosen(dropped);
         }}
-        className={`rounded-xl border-2 border-dashed p-3.5 transition ${
+        className={`rounded-xl border border-dashed p-3.5 transition ${
           dragOver
-            ? "border-indigo-500 bg-indigo-50/70"
-            : "border-slate-300 bg-white hover:border-indigo-400"
+            ? "border-indigo-600 bg-indigo-50/70"
+            : "border-slate-300 bg-slate-50/60 hover:border-indigo-400"
         }`}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <UploadCloud className="h-5 w-5 text-indigo-600 shrink-0 mt-0.5" />
+            <UploadCloud className="h-5 w-5 text-indigo-600 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <p className="text-xs font-bold text-slate-900">
-                Upload Bukti Fisik (PDF / PNG / JPG / DOCX / XLSX &rarr; MinIO S3)
+                Lampirkan Bukti Fisik (PDF, PNG, JPG, DOCX, XLSX)
               </p>
-              <p className="text-[11px] text-slate-500">
-                Maks. 15 MB • Otomatis disegel dengan sidik jari kriptografis{" "}
-                <code className="font-mono font-bold text-indigo-700">
-                  SHA-256
-                </code>{" "}
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Maks. 15 MB • Disegel otomatis dengan{" "}
+                <code className="font-mono font-semibold text-indigo-700">SHA-256</code>{" "}
                 ({unitCode} • {objectiveId}
                 {capaId ? ` • ${capaId}` : ` • Lvl ${evalLevel}`})
               </p>
@@ -303,22 +337,30 @@ export default function EvidenceUploaderPanel({
               ref={fileInputRef}
               type="file"
               accept=".pdf,image/png,image/jpeg,image/webp,.docx,.xlsx"
-              onChange={(e) =>
-                void handleFileChosen(e.target.files?.[0] ?? null)
-              }
+              aria-label={`Pilih berkas bukti untuk ${objectiveId}`}
+              onChange={(e) => void handleFileChosen(e.target.files?.[0] ?? null)}
               className="hidden"
             />
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-indigo-600 text-white text-xs font-bold transition"
+              className="gov-btn-secondary"
             >
               Pilih Berkas...
             </button>
           </div>
         </div>
 
-        {/* Selected File Staging & Live Client-Side SHA-256 Preview */}
+        {fileError && (
+          <div
+            role="alert"
+            className="mt-3 p-2.5 rounded-lg bg-rose-50 border border-rose-200 flex items-center gap-2 text-xs text-rose-800"
+          >
+            <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
+            <span>{fileError}</span>
+          </div>
+        )}
+
         {selectedFile && (
           <div className="mt-3 pt-3 border-t border-slate-200 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -327,19 +369,20 @@ export default function EvidenceUploaderPanel({
               </span>
               <button
                 type="button"
-                onClick={() => void handleFileChosen(null)}
-                className="text-rose-600 hover:underline text-[11px] font-semibold"
+                onClick={() => {
+                  void handleFileChosen(null);
+                  if (fileInputRef.current) fileInputRef.current.value = "";
+                }}
+                className="text-rose-600 hover:underline text-xs font-semibold"
               >
-                Batal Pilih
+                Batalkan Pilihan
               </button>
             </div>
 
             {clientHashPreview && (
               <div className="p-2 rounded-lg bg-slate-900 text-cyan-300 font-mono text-[10px] flex items-center gap-2 overflow-x-auto">
-                <Fingerprint className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">
-                  Pre-Upload SHA-256: {clientHashPreview}
-                </span>
+                <Fingerprint className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">SHA-256 Lokal: {clientHashPreview}</span>
               </div>
             )}
 
@@ -348,27 +391,28 @@ export default function EvidenceUploaderPanel({
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Keterangan singkat dokumen bukti (mis: SOP Change Mgmt v2 / Screenshot UAT)..."
-                className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                aria-label="Keterangan dokumen bukti"
+                placeholder="Keterangan singkat dokumen bukti (opsional)..."
+                className="gov-input flex-1"
               />
               <button
                 type="button"
                 disabled={uploading}
                 onClick={handleUploadSubmit}
-                className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold shrink-0 transition"
+                className="gov-btn-primary shrink-0"
               >
-                {uploading ? "Mengunggah ke S3..." : "Upload & Segel SHA-256"}
+                {uploading ? "Mengunggah ke S3..." : "Unggah & Segel SHA-256"}
               </button>
             </div>
           </div>
         )}
       </div>
 
-      {/* Uploaded Evidence Files List */}
       {loadingList ? (
-        <p className="text-[11px] text-slate-400 italic">
-          Memuat daftar berkas bukti dari Evidence Vault...
-        </p>
+        <div
+          className="h-14 rounded-xl bg-slate-100 animate-pulse motion-reduce:animate-none"
+          aria-busy="true"
+        />
       ) : items.length > 0 ? (
         <div className="space-y-2">
           {items.slice(0, compact ? 4 : items.length).map((ev) => {
@@ -378,65 +422,59 @@ export default function EvidenceUploaderPanel({
             return (
               <div
                 key={ev.id}
-                className="p-3 rounded-xl border border-slate-200 bg-white flex flex-col gap-2 shadow-sm"
+                className="p-3 rounded-xl border border-slate-200 bg-white flex flex-col gap-2"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="flex items-start gap-2.5 min-w-0">
                     {isImage ? (
-                      <FileImage className="h-4 w-4 text-sky-600 shrink-0 mt-0.5" />
+                      <FileImage className="h-4 w-4 text-sky-600 shrink-0 mt-0.5" aria-hidden="true" />
                     ) : (
-                      <FileText className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+                      <FileText className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" aria-hidden="true" />
                     )}
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-900 truncate">
-                        {ev.originalName}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500 mt-0.5">
+                      <p className="text-xs font-bold text-slate-900 truncate">{ev.originalName}</p>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
                         <span>{formatBytes(ev.sizeBytes)}</span>
                         <span>•</span>
                         <span className="inline-flex items-center gap-1 font-mono font-semibold text-slate-700">
-                          <HardDrive className="h-3 w-3 text-indigo-600" />
+                          <HardDrive className="h-3 w-3 text-indigo-600" aria-hidden="true" />
                           {ev.storageDriver === "MINIO_S3"
-                            ? `MinIO S3 (${ev.bucketName})`
+                            ? `S3 (${ev.bucketName})`
                             : "Local Vault"}
                         </span>
                         <span>•</span>
                         <span>Oleh: {ev.uploadedByUnit}</span>
                       </div>
-                      {ev.notes && (
-                        <p className="text-[11px] text-slate-600 mt-1">
-                          {ev.notes}
-                        </p>
-                      )}
+                      {ev.notes && <p className="text-xs text-slate-600 mt-1">{ev.notes}</p>}
                     </div>
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
                     {ev.verifiedByGpo ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20">
-                        <CheckCircle2 className="h-3 w-3" />
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20">
+                        <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                         Sah {ACTIVE_ORG_PROFILE.governanceUnitCode}
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800">
-                        <ShieldAlert className="h-3 w-3" />
-                        Belum Disahkan {ACTIVE_ORG_PROFILE.governanceUnitCode}
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800">
+                        <ShieldAlert className="h-3 w-3" aria-hidden="true" />
+                        Menunggu Review {ACTIVE_ORG_PROFILE.governanceUnitCode}
                       </span>
                     )}
                   </div>
                 </div>
 
-                {/* SHA-256 Bar + Actions */}
                 <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => copyHash(ev.sha256Hash)}
-                    title="Klik untuk menyalin Hash SHA-256 utuh"
-                    className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-mono text-slate-700 transition"
+                    aria-label={`Salin hash SHA-256 untuk ${ev.originalName}`}
+                    title="Klik untuk menyalin Hash SHA-256 lengkap"
+                    className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-mono text-slate-700 transition"
                   >
-                    <Fingerprint className="h-3 w-3 text-indigo-600" />
-                    <span>SHA-256: {ev.sha256Hash.slice(0, 20)}...</span>
-                    <Copy className="h-2.5 w-2.5 text-slate-400" />
+                    <Fingerprint className="h-3 w-3 text-indigo-600" aria-hidden="true" />
+                    <span>SHA-256: {ev.sha256Hash.slice(0, 18)}...</span>
+                    <Copy className="h-3 w-3 text-slate-500" aria-hidden="true" />
                   </button>
 
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -444,18 +482,19 @@ export default function EvidenceUploaderPanel({
                       <button
                         type="button"
                         onClick={() => setPreviewItem(ev)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold transition"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition"
                       >
-                        <Eye className="h-3 w-3" />
-                        Lihat
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                        Pratinjau
                       </button>
                     )}
 
                     <a
                       href={`/api/evidence/${ev.id}/download?download=1`}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition"
+                      aria-label={`Unduh berkas ${ev.originalName}`}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
                     >
-                      <Download className="h-3 w-3" />
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
                       Unduh
                     </a>
 
@@ -463,10 +502,11 @@ export default function EvidenceUploaderPanel({
                       type="button"
                       disabled={verifyingId === ev.id}
                       onClick={() => void handleVerifyIntegrity(ev, false)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-cyan-300 text-[11px] font-bold transition"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-cyan-300 text-xs font-bold transition"
                     >
                       <RefreshCw
-                        className={`h-3 w-3 ${
+                        aria-hidden="true"
+                        className={`h-3.5 w-3.5 ${
                           verifyingId === ev.id ? "animate-spin" : ""
                         }`}
                       />
@@ -478,9 +518,9 @@ export default function EvidenceUploaderPanel({
                         type="button"
                         disabled={verifyingId === ev.id}
                         onClick={() => void handleVerifyIntegrity(ev, true)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold transition"
                       >
-                        <ShieldCheck className="h-3 w-3" />
+                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                         Sahkan {ACTIVE_ORG_PROFILE.governanceUnitCode}
                       </button>
                     )}
@@ -492,48 +532,36 @@ export default function EvidenceUploaderPanel({
         </div>
       ) : null}
 
-      {/* Inline PDF / Image Lightbox Preview Modal */}
-      {previewItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
-            <div className="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-xs font-bold truncate">
-                  {previewItem.originalName} [{previewItem.unitCode} •{" "}
-                  {previewItem.objectiveId}]
-                </p>
-                <p className="text-[10px] font-mono text-cyan-300 truncate">
-                  SHA-256: {previewItem.sha256Hash}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPreviewItem(null)}
-                className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="flex-1 bg-slate-100 p-4 overflow-auto flex items-center justify-center min-h-[480px]">
-              {previewItem.mimeType === "application/pdf" ? (
-                <iframe
-                  src={`/api/evidence/${previewItem.id}/download`}
-                  title={previewItem.originalName}
-                  className="w-full h-[70vh] rounded-lg border border-slate-300 bg-white"
-                />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={`/api/evidence/${previewItem.id}/download`}
-                  alt={previewItem.originalName}
-                  className="max-h-[70vh] max-w-full object-contain rounded-lg shadow"
-                />
-              )}
-            </div>
+      <ModalDialog
+        open={Boolean(previewItem)}
+        onClose={() => setPreviewItem(null)}
+        title={
+          previewItem
+            ? `${previewItem.originalName} [${previewItem.unitCode} • ${previewItem.objectiveId}]`
+            : "Pratinjau Dokumen Bukti"
+        }
+        subtitle={previewItem ? `SHA-256: ${previewItem.sha256Hash}` : undefined}
+        maxWidthClass="max-w-4xl"
+      >
+        {previewItem && (
+          <div className="bg-slate-100 p-3 rounded-xl flex items-center justify-center min-h-[460px]">
+            {previewItem.mimeType === "application/pdf" ? (
+              <iframe
+                src={`/api/evidence/${previewItem.id}/download`}
+                title={previewItem.originalName}
+                className="w-full h-[68vh] rounded-lg border border-slate-300 bg-white"
+              />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={`/api/evidence/${previewItem.id}/download`}
+                alt={previewItem.originalName}
+                className="max-h-[68vh] max-w-full object-contain rounded-lg shadow"
+              />
+            )}
           </div>
-        </div>
-      )}
+        )}
+      </ModalDialog>
     </div>
   );
 }

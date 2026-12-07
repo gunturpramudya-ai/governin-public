@@ -6,6 +6,12 @@
 
 ---
 
+## Pembaruan Utama Governin v4.0 (UX, Information Architecture & Accessibility Overhaul)
+
+- **Navigasi Adaptif 4 Kategori (`AppShell.tsx` & `src/lib/ux-helpers.ts`)**: Mengelompokkan 12 menu ke dalam 4 bagian fungsional (*Ringkasan & Unit Kerja*, *Asesmen & Tindak Lanjut*, *Konfigurasi Tata Kelola*, dan *Referensi & Kepatuhan*) dengan prioritas otomatis *Workspace Unit Saya* bagi responden unit kerja, *Skip-to-Content*, dan status sinkronisasi PostgreSQL.
+- **Proteksi Konfirmasi & Komponen UI Konsisten (`src/components/ui/*`)**: Menambahkan `ConfirmDialog` pada tindakan destruktif/kritikal (*Reset Baseline*, hapus butir pertanyaan, kunci periode semester, hapus unit SKEP, dan penimpaan target), `ModalDialog` beraksesibilitas (`Escape`, `aria-modal`), `PageHeader`, `EmptyState`, dan `Skeleton`.
+- **Peningkatan Alur Kerja Utama**: Pelacak perubahan draf survei (*dirty count*) & laci lipat Tupoksi pada `/my-unit`, input numerik langsung & navigasi *Prev/Next* objektif pada `/workbench`, filter tenggat *overdue* & papan 3-kolom responsif pada `/capa`, serta validasi klien sebelum unggah pada `EvidenceUploaderPanel`.
+
 ## Pembaruan Utama Governin v3.9
 
 - **Manajemen Periode / Kampanye Asesmen Semester (`/campaigns` & `/api/campaigns`)**: Mendukung pengelolaan siklus asesmen antar-semester (misalnya *Semester II-2026* vs *Semester I-2027*), penguncian periode arsip (*read-only*), pemilihan periode aktif, serta matriks perbandingan kenaikan skor verifikasi dan *Capability Level* per objektif COBIT 2019.
