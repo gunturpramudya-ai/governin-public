@@ -109,10 +109,7 @@ export function normalizeQuestionInput(input: {
   const rawEvList = Array.isArray(input.evidenceItems)
     ? input.evidenceItems
     : typeof input.evidenceItems === "string"
-    ? input.evidenceItems.split(/
-?
-|;/)
-    : [];
+    ? input.evidenceItems.split(/[\r?\n;]+/) : [];
 
   const cleanEvItems = rawEvList
     .map((s) => s.trim())

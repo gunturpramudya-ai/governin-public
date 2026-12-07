@@ -52,6 +52,9 @@ const ACTION_BADGE_STYLE: Record<string, string> = {
   EDIT_COBIT_QUESTION: "bg-sky-100 text-sky-900 ring-1 ring-sky-600/25",
   DELETE_COBIT_QUESTION: "bg-rose-100 text-rose-900 ring-1 ring-rose-600/25",
   RESET_COBIT_QUESTION_DEFAULT: "bg-amber-100 text-amber-900 ring-1 ring-amber-600/25",
+  CREATE_ASSESSMENT_CAMPAIGN: "bg-indigo-100 text-indigo-900 ring-1 ring-indigo-600/25",
+  LOCK_CAMPAIGN_PERIOD: "bg-amber-100 text-amber-900 ring-1 ring-amber-600/25",
+  UPDATE_CAMPAIGN_PERIOD: "bg-sky-100 text-sky-900 ring-1 ring-sky-600/25",
   VERIFY_WORM_PROTECTION: "bg-slate-900 text-cyan-300",
 };
 

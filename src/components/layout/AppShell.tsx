@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BookOpen,
+  CalendarRange,
   FilePlus2,
   Building2,
   CheckCircle2,
@@ -39,6 +40,12 @@ const NAV_ITEMS = [
     label: "Executive Command",
     sublabel: "Radar COBIT 2019 & Gap",
     icon: LayoutDashboard,
+  },
+  {
+    href: "/campaigns",
+    label: "Periode Semester",
+    sublabel: "Multi-Campaign & Tren",
+    icon: CalendarRange,
   },
   {
     href: "/design-factors",
@@ -191,7 +198,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   GOVERNIN
                 </span>
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30">
-                  v3.8
+                  v3.9
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 mt-0.5">

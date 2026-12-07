@@ -6,6 +6,10 @@
 
 ---
 
+## Pembaruan Utama Governin v3.9
+
+- **Manajemen Periode / Kampanye Asesmen Semester (`/campaigns` & `/api/campaigns`)**: Mendukung pengelolaan siklus asesmen antar-semester (misalnya *Semester II-2026* vs *Semester I-2027*), penguncian periode arsip (*read-only*), pemilihan periode aktif, serta matriks perbandingan kenaikan skor verifikasi dan *Capability Level* per objektif COBIT 2019.
+
 ## Pembaruan Utama Governin v3.8
 
 - **Editor Bank Pertanyaan COBIT 2019 Mandiri di Web (`/question-bank` & `/api/question-bank`)**: Memungkinkan operator tata kelola (`GPO` / `GRC`) menambah butir pertanyaan kuesioner/wawancara baru, mengubah pertanyaan yang sudah ada, memilih dari **40 objektif resmi COBIT 2019**, memetakan ke unit kerja & jangkar fungsional, serta mengelola *checklist* bukti langsung dari aplikasi dengan penyimpanan permanen ke PostgreSQL dan pencatatan di `AuditLog`.

@@ -396,3 +396,22 @@ model GovernanceCustomQuestion {
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 }
+
+model GovernanceCampaignCycle {
+  id             String   @id
+  code           String   @unique
+  name           String
+  periodYear     Int
+  periodSemester Int      // 1 = Semester I, 2 = Semester II
+  status         String   @default("ACTIVE") // "DRAFT" | "ACTIVE" | "LOCKED_ARCHIVED"
+  isCurrent      Boolean  @default(false)
+  skepNumber     String
+  startDate      String
+  endDate        String
+  notes          String?
+  snapshotJson   Json
+  createdBy      String?
+  updatedBy      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
