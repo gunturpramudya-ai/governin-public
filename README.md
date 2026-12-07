@@ -6,6 +6,10 @@
 
 ---
 
+## Pembaruan Utama Governin v3.8
+
+- **Editor Bank Pertanyaan COBIT 2019 Mandiri di Web (`/question-bank` & `/api/question-bank`)**: Memungkinkan operator tata kelola (`GPO` / `GRC`) menambah butir pertanyaan kuesioner/wawancara baru, mengubah pertanyaan yang sudah ada, memilih dari **40 objektif resmi COBIT 2019**, memetakan ke unit kerja & jangkar fungsional, serta mengelola *checklist* bukti langsung dari aplikasi dengan penyimpanan permanen ke PostgreSQL dan pencatatan di `AuditLog`.
+
 ## Fitur Arsitektural Utama
 
 1. **COBIT 2019 Design Factors & Target Studio (`/design-factors`)**:

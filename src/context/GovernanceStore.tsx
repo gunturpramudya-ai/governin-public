@@ -1,6 +1,7 @@
 "use client";
 
 import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
+import type { QuestionBankItem } from "@/lib/question-bank";
 
 import React, {
   createContext,
@@ -259,6 +260,7 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
   const [designFactors, setDesignFactors] = useState<DesignFactorsInput>(
     () => DEFAULT_ENTERPRISE_DESIGN_FACTORS
   );
+  const [customQuestions, setCustomQuestions] = useState<QuestionBankItem[]>([]);
   const [rawRecords, setRawRecords] = useState<RawAssessmentState[]>(() =>
     buildInitialRawRecords()
   );
@@ -324,6 +326,25 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
         if (typeof data.baCount === "number") setBaCount(data.baCount);
         if (typeof data.evidenceCount === "number") setEvidenceCount(data.evidenceCount);
 
+        const cqList: QuestionBankItem[] = Array.isArray(data.customQuestions)
+          ? (data.customQuestions as QuestionBankItem[])
+          : [];
+        setCustomQuestions(cqList);
+
+        const cqMap = new Map<string, QuestionBankItem>(
+          cqList.map((cq) => [cq.activityId, cq])
+        );
+
+        const mergedSeeds: GuidedQuestionSeed[] = [
+          ...GUIDED_QUESTIONS_SEED.map((sq) => {
+            const ov = cqMap.get(sq.activityId);
+            return ov ? { ...sq, ...ov } : sq;
+          }),
+          ...cqList.filter(
+            (cq) => !GUIDED_QUESTIONS_SEED.some((sq) => sq.activityId === cq.activityId)
+          ),
+        ];
+
         if (Array.isArray(data.activities) && data.activities.length > 0) {
           const dbActMap = new Map<string, Record<string, unknown>>(
             data.activities.map((a: Record<string, unknown>) => [
@@ -332,7 +353,7 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
             ])
           );
           setRawRecords(
-            GUIDED_QUESTIONS_SEED.map((seedQ) => {
+            mergedSeeds.map((seedQ) => {
               const row = dbActMap.get(seedQ.activityId);
               if (!row) {
                 return {
@@ -485,7 +506,30 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
   );
 
   const records: AssessmentRecord[] = useMemo(() => {
-    return rawRecords.map((r) => {
+    const cqMap = new Map<string, QuestionBankItem>(
+      customQuestions.map((cq) => [cq.activityId, cq])
+    );
+
+    const extraFromBank: RawAssessmentState[] = customQuestions
+      .filter((cq) => !rawRecords.some((rr) => rr.activityId === cq.activityId))
+      .map((cq) => ({
+        ...cq,
+        targetLevel: cq.targetLevel,
+        targetRationale: `Ditambahkan melalui Editor Bank Pertanyaan COBIT 2019`,
+        claimScore: cq.sampleClaimScore,
+        levelScores: buildInitialMultiLevelScores(cq),
+        lastUpdated: new Date().toISOString().slice(0, 10),
+      }));
+
+    const combinedRaw = [
+      ...rawRecords.map((rr) => {
+        const ov = cqMap.get(rr.activityId);
+        return ov ? { ...rr, ...ov } : rr;
+      }),
+      ...extraFromBank,
+    ];
+
+    return combinedRaw.map((r) => {
       const levels: EvaluableLevel[] = [2, 3, 4, 5];
       const evalInputs = levels.map((lvl) => ({
         activityId: `${r.activityId}.L${lvl}`,
@@ -547,7 +591,7 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
         wasRemappedBySkep,
       };
     });
-  }, [rawRecords, activeSkep]);
+  }, [rawRecords, customQuestions, activeSkep]);
 
   const recommendations: ObjectiveTargetRecommendation[] = useMemo(() => {
     const uniqueMap = new Map<
@@ -971,6 +1015,7 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
       recommendations,
       records,
       capaList,
+      customQuestions,
       toasts,
       setActiveSkepId,
       cloneNewSkepVersion,
@@ -1006,6 +1051,7 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
       recommendations,
       records,
       capaList,
+      customQuestions,
       toasts,
     ]
   );

@@ -1,8 +1,8 @@
 {
   "name": "governin-cobit2019-platform",
-  "version": "3.7.1",
+  "version": "3.8.0",
   "private": false,
-  "description": "Governin v3.7 — Enterprise COBIT 2019 Governance Suite with Pluggable Local Org Profile (org-profile.local.json), Design Factors, S3 SHA-256 Vault & WORM Audit Trail",
+  "description": "Governin v3.8 \u2014 Enterprise COBIT 2019 Governance Suite with Web Question Bank Editor (GPO/GRC), Pluggable Local Profile, S3 SHA-256 Vault & WORM Audit Trail",
   "scripts": {
     "postinstall": "node -e \"if (require('fs').existsSync('scripts/prepare-profile.mjs')) require('child_process').execFileSync(process.execPath, ['scripts/prepare-profile.mjs'], { stdio: 'inherit' });\"",
     "dev": "node scripts/prepare-profile.mjs && next dev",
@@ -10,8 +10,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "node scripts/prepare-profile.mjs && tsc --noEmit",
-    "test": "node scripts/prepare-profile.mjs && vitest run",
-    "test:watch": "node scripts/prepare-profile.mjs && vitest",
+    "test": "node scripts/prepare-profile.mjs && vitest run --config vitest.config.mjs",
+    "test:watch": "node scripts/prepare-profile.mjs && vitest --config vitest.config.mjs",
     "profile:status": "node scripts/prepare-profile.mjs --verbose",
     "check:public-safety": "node scripts/verify-public-safety.mjs",
     "db:migrate": "prisma migrate dev",

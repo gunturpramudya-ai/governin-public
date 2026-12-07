@@ -9,9 +9,10 @@ export async function GET() {
   try {
     await ensureGovernanceDbSeeded();
 
-    const [activities, capas, skeps, dfProfile, auditCount, baCount, evidenceCount] =
+    const [activities, customQuestions, capas, skeps, dfProfile, auditCount, baCount, evidenceCount] =
       await Promise.all([
         prisma.governanceActivityState.findMany(),
+        prisma.governanceCustomQuestion.findMany({ orderBy: { createdAt: "desc" } }),
         prisma.governanceCapaTicket.findMany({
           orderBy: { createdAt: "desc" },
         }),
@@ -32,6 +33,7 @@ export async function GET() {
       dbConnected: true,
       syncedAt: new Date().toISOString(),
       activities,
+      customQuestions,
       capas,
       skeps: skeps.map((s) => ({
         id: s.id,

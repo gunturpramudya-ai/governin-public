@@ -371,3 +371,28 @@ model EvidenceVaultFile {
   @@index([activityId])
   @@index([capaId])
 }
+
+model GovernanceCustomQuestion {
+  activityId          String   @id
+  objectiveId         String
+  domain              String   @default("APO")
+  objectiveName       String
+  practiceId          String
+  capabilityLevel     Int      @default(2)
+  targetLevel         Int      @default(2)
+  functionalScopeId   String
+  targetOrgCodes      String[]
+  respondentRoleLabel String
+  respondentQuote     String
+  standardText        String
+  translatedPrompt    String
+  evidenceChecklist   String
+  evidenceItems       String[]
+  sampleClaimScore    Int      @default(70)
+  sampleDesignScore   Int      @default(50)
+  sampleExecutionScore Int     @default(40)
+  isCustomAdded       Boolean  @default(true)
+  updatedBy           String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}

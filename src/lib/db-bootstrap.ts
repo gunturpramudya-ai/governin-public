@@ -94,12 +94,73 @@ export async function ensureGovernanceDbSeeded(
     await prisma.governanceActivityState.deleteMany({});
   }
 
+  const customRows = await prisma.governanceCustomQuestion.findMany();
+  const customMap = new Map(customRows.map((c) => [c.activityId, c]));
+  const totalExpected =
+    GUIDED_QUESTIONS_SEED.length +
+    customRows.filter(
+      (c) =>
+        !GUIDED_QUESTIONS_SEED.some((s) => s.activityId === c.activityId)
+    ).length;
+
   const count = await prisma.governanceActivityState.count();
-  if (count === GUIDED_QUESTIONS_SEED.length && existingCharter) {
+  if (count === totalExpected && existingCharter) {
     return;
   }
 
-  for (const q of GUIDED_QUESTIONS_SEED) {
+  const combinedQuestions: GuidedQuestionSeed[] = [
+    ...GUIDED_QUESTIONS_SEED.map((s) => {
+      const ov = customMap.get(s.activityId);
+      if (!ov) return s;
+      return {
+        ...s,
+        objectiveId: ov.objectiveId,
+        domain: ov.domain as GuidedQuestionSeed["domain"],
+        objectiveName: ov.objectiveName,
+        practiceId: ov.practiceId,
+        capabilityLevel: ov.capabilityLevel as GuidedQuestionSeed["capabilityLevel"],
+        targetLevel: ov.targetLevel as GuidedQuestionSeed["targetLevel"],
+        functionalScopeId: ov.functionalScopeId,
+        targetOrgCodes: ov.targetOrgCodes,
+        respondentRoleLabel: ov.respondentRoleLabel,
+        respondentQuote: ov.respondentQuote,
+        standardText: ov.standardText,
+        translatedPrompt: ov.translatedPrompt,
+        evidenceChecklist: ov.evidenceChecklist,
+        evidenceItems: ov.evidenceItems,
+        sampleClaimScore: ov.sampleClaimScore,
+        sampleDesignScore: ov.sampleDesignScore,
+        sampleExecutionScore: ov.sampleExecutionScore,
+      };
+    }),
+    ...customRows
+      .filter(
+        (c) =>
+          !GUIDED_QUESTIONS_SEED.some((s) => s.activityId === c.activityId)
+      )
+      .map((c) => ({
+        activityId: c.activityId,
+        objectiveId: c.objectiveId,
+        domain: c.domain as GuidedQuestionSeed["domain"],
+        objectiveName: c.objectiveName,
+        practiceId: c.practiceId,
+        capabilityLevel: c.capabilityLevel as GuidedQuestionSeed["capabilityLevel"],
+        targetLevel: c.targetLevel as GuidedQuestionSeed["targetLevel"],
+        functionalScopeId: c.functionalScopeId,
+        targetOrgCodes: c.targetOrgCodes,
+        respondentRoleLabel: c.respondentRoleLabel,
+        respondentQuote: c.respondentQuote,
+        standardText: c.standardText,
+        translatedPrompt: c.translatedPrompt,
+        evidenceChecklist: c.evidenceChecklist,
+        evidenceItems: c.evidenceItems,
+        sampleClaimScore: c.sampleClaimScore,
+        sampleDesignScore: c.sampleDesignScore,
+        sampleExecutionScore: c.sampleExecutionScore,
+      })),
+  ];
+
+  for (const q of combinedQuestions) {
     const existing = await prisma.governanceActivityState.findUnique({
       where: { activityId: q.activityId },
     });

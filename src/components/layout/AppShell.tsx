@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BookOpen,
+  FilePlus2,
   Building2,
   CheckCircle2,
   Database,
@@ -44,6 +45,12 @@ const NAV_ITEMS = [
     label: "Target & Design Factors",
     sublabel: "Set Target Direktorat Lvl 1–5",
     icon: SlidersHorizontal,
+  },
+  {
+    href: "/question-bank",
+    label: "Bank Pertanyaan COBIT",
+    sublabel: "Editor Kuesioner Mandiri Web",
+    icon: FilePlus2,
   },
   {
     href: "/my-unit",
@@ -184,7 +191,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   GOVERNIN
                 </span>
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30">
-                  v3.7
+                  v3.8
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 mt-0.5">
