@@ -1,5 +1,7 @@
 "use client";
 
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
+
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
@@ -224,7 +226,7 @@ export default function EvidenceUploaderPanel({
       if (data.intact) {
         pushToast(
           markApproved
-            ? `Bukti Disahkan GRC & SHA-256 Valid!`
+            ? `Bukti Disahkan ${ACTIVE_ORG_PROFILE.governanceUnitCode} & SHA-256 Valid!`
             : `Keaslian SHA-256 Terbukti Utuh (Tamper-Free)!`,
           `Hash objek di ${item.bucketName} identik: ${data.recomputedSha256.slice(
             0,
@@ -413,12 +415,12 @@ export default function EvidenceUploaderPanel({
                     {ev.verifiedByGpo ? (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20">
                         <CheckCircle2 className="h-3 w-3" />
-                        Sah GRC
+                        Sah {ACTIVE_ORG_PROFILE.governanceUnitCode}
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800">
                         <ShieldAlert className="h-3 w-3" />
-                        Belum Disahkan GRC
+                        Belum Disahkan {ACTIVE_ORG_PROFILE.governanceUnitCode}
                       </span>
                     )}
                   </div>
@@ -479,7 +481,7 @@ export default function EvidenceUploaderPanel({
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition"
                       >
                         <ShieldCheck className="h-3 w-3" />
-                        Sahkan GRC
+                        Sahkan {ACTIVE_ORG_PROFILE.governanceUnitCode}
                       </button>
                     )}
                   </div>

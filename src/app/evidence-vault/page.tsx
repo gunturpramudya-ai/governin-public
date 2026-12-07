@@ -1,5 +1,7 @@
 "use client";
 
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
+
 import React, { useCallback, useEffect, useState } from "react";
 import {
   CheckCircle2,
@@ -55,7 +57,7 @@ export default function EvidenceVaultPage() {
 
   // Quick Upload Target Selector
   const [uploadUnitCode, setUploadUnitCode] = useState<string>(
-    currentUser?.unitCode ?? "SEC"
+    currentUser?.unitCode ?? ACTIVE_ORG_PROFILE.sampleOpsUnitCode
   );
   const [uploadObjectiveId, setUploadObjectiveId] = useState<string>("DSS05");
 
@@ -111,7 +113,7 @@ export default function EvidenceVaultPage() {
       if (res.ok && data.intact) {
         pushToast(
           markApproved
-            ? `Disahkan GRC & Hash SHA-256 Cocok!`
+            ? `Disahkan ${ACTIVE_ORG_PROFILE.governanceUnitCode} & Hash SHA-256 Cocok!`
             : `Integritas SHA-256 Utuh (Tamper-Free)`,
           `${ev.originalName} -> ${data.recomputedSha256.slice(0, 24)}...`,
           "success"
@@ -174,7 +176,7 @@ export default function EvidenceVaultPage() {
               Brankas Bukti Fisik (PDF/Gambar) &amp; Verifikator SHA-256
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Repositori terpusat bukti kepatuhan tata kelola TI PT Nusantara Digital Tbk (SOP PDF, tangkapan layar tiket perubahan, laporan uji UAT/Pentest, dan berita acara). Setiap berkas dihitung sidik jari <code>SHA-256</code> di sisi klien &amp; server lalu disimpan ke bucket <code>cobit-evidence-vault</code> di MinIO S3.
+              Repositori terpusat bukti kepatuhan tata kelola TI {ACTIVE_ORG_PROFILE.orgLegalName} (SOP PDF, tangkapan layar tiket perubahan, laporan uji UAT/Pentest, dan berita acara). Setiap berkas dihitung sidik jari <code>SHA-256</code> di sisi klien &amp; server lalu disimpan ke bucket <code>cobit-evidence-vault</code> di MinIO S3.
             </p>
           </div>
 
@@ -223,7 +225,7 @@ export default function EvidenceVaultPage() {
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-soft">
           <p className="text-xs font-bold uppercase text-slate-400">
-            Disahkan oleh GRC
+            Disahkan oleh {ACTIVE_ORG_PROFILE.governanceUnitCode}
           </p>
           <p className="text-3xl font-bold text-emerald-600 mt-2">
             {summary.verifiedCount}
@@ -356,7 +358,7 @@ export default function EvidenceVaultPage() {
                 <th className="py-3.5 px-5">Nama Berkas &amp; Catatan</th>
                 <th className="py-3.5 px-4">Unit &amp; Objektif</th>
                 <th className="py-3.5 px-4">Sidik Jari SHA-256 &amp; S3 Key</th>
-                <th className="py-3.5 px-4">Status GRC</th>
+                <th className="py-3.5 px-4">Status {ACTIVE_ORG_PROFILE.governanceUnitCode}</th>
                 <th className="py-3.5 px-5 text-right">Aksi &amp; Uji Hash</th>
               </tr>
             </thead>
@@ -443,7 +445,7 @@ export default function EvidenceVaultPage() {
                         {ev.verifiedByGpo ? (
                           <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">
                             <CheckCircle2 className="h-3.5 w-3.5" />
-                            Sah GRC
+                            Sah {ACTIVE_ORG_PROFILE.governanceUnitCode}
                           </span>
                         ) : (
                           <span className="inline-block text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800">

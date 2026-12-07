@@ -1,3 +1,4 @@
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { writeAuditLog } from "@/lib/audit-logger";
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
         {
           error: "INVALID_CREDENTIALS",
           message:
-            "Kode Unit Kerja / Email atau kata sandi tidak sesuai. Contoh Kode Unit: GRC, STR, COM, OPD, ARC, QAE, PKI, TRB, SEC, DEV, DLV, PRT, PUB, ENT, MKT, SME, DIR.",
+            `Kode Unit Kerja / Email atau kata sandi tidak sesuai. Contoh Kode Unit: ${ACTIVE_ORG_PROFILE.units.map((u) => u.code).join(", ")}.`,
         },
         { status: 401 }
       );

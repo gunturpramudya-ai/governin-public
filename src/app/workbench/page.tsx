@@ -1,5 +1,7 @@
 "use client";
 
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
+
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -51,18 +53,18 @@ const PRESETS = [
   { code: "F", label: "Fully Achieved (91%)", design: 92, exec: 90 },
 ];
 
-const DIVISION_FILTER_TABS = [
-  { key: "ALL", label: "Semua Unit Kerja" },
-  { key: "STR", label: "STR (GRC, ARC, PKI, QAE)" },
-  { key: "COM", label: "COM (ENT, PUB, MKT, PRT)" },
-  { key: "OPD", label: "OPD (SEC, DEV, DLV, TRB)" },
-  { key: "EXEC", label: "Directorate (DIR) & SME" },
-] as const;
+const DIVISION_FILTER_TABS = ACTIVE_ORG_PROFILE.workbenchDivisionTabs;
 
 function getUnitGroupKey(unit: OrgUnitNode): string {
-  if (unit.code === "STR" || unit.parentCode === "STR") return "STR";
-  if (unit.code === "COM" || unit.parentCode === "COM") return "COM";
-  if (unit.code === "OPD" || unit.parentCode === "OPD") return "OPD";
+  for (const tab of DIVISION_FILTER_TABS) {
+    if (
+      tab.rootDivisionCode &&
+      (unit.code === tab.rootDivisionCode ||
+        unit.parentCode === tab.rootDivisionCode)
+    ) {
+      return tab.key;
+    }
+  }
   return "EXEC";
 }
 
@@ -302,7 +304,7 @@ function WorkbenchInner() {
                 {currentUser.unitName}):
               </strong>{" "}
               Penetapan skor wawancara dilakukan oleh{" "}
-              <strong>GRC (IT Governance, Risk &amp; Policy)</strong>.
+              <strong>{ACTIVE_ORG_PROFILE.governanceUnitCode} ({ACTIVE_ORG_PROFILE.governanceUnitName})</strong>.
             </div>
             <button
               type="button"
@@ -319,7 +321,7 @@ function WorkbenchInner() {
             <div>
               <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-600">
                 <Sparkles className="h-3.5 w-3.5" />
-                Langkah 1 dari 2 • Interview Workbench GRC (Level 0–5)
+                Langkah 1 dari 2 • Interview Workbench {ACTIVE_ORG_PROFILE.governanceUnitCode} (Level 0–5)
               </span>
               <h1 className="text-2xl font-bold text-slate-900 mt-1">
                 Pilih Unit Kerja yang Akan Diwawancarai
@@ -338,7 +340,7 @@ function WorkbenchInner() {
                 type="text"
                 value={unitSearch}
                 onChange={(e) => setUnitSearch(e.target.value)}
-                placeholder="Cari kode unit (GRC, SEC, PKI, ENT, TRB)..."
+                placeholder={`Cari kode unit (${ACTIVE_ORG_PROFILE.governanceUnitCode}, ${ACTIVE_ORG_PROFILE.sampleOpsUnitCode}, ${ACTIVE_ORG_PROFILE.pkiUnitCode})...`}
                 className="w-full pl-9 pr-4 py-2.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
               />
             </div>
@@ -529,7 +531,7 @@ function WorkbenchInner() {
   const handleSaveVerification = () => {
     if (!canScoreAssessor) {
       pushToast(
-        "Akses Khusus GRC (IT Governance, Risk & Policy Dept)",
+        `Akses Khusus [${ACTIVE_ORG_PROFILE.governanceUnitCode}] ${ACTIVE_ORG_PROFILE.governanceUnitName}`,
         "Penetapan skor verifikasi tata kelola berada penuh di GPO.",
         "warning"
       );
@@ -574,7 +576,7 @@ function WorkbenchInner() {
       recommendation: `Penuhi bukti Level ${activeEvalLevel}: ${rubric.evidenceItems.join("; ")}`,
       picEmail:
         targetUnitObj?.defaultAccountEmail ??
-        `pic.${targetUnitCode.toLowerCase()}@nusantaradigital.example`,
+        `pic.${targetUnitCode.toLowerCase()}@${ACTIVE_ORG_PROFILE.emailDomain}`,
       dueDate: "2027-01-31",
       status: "OPEN",
     });
@@ -596,7 +598,7 @@ function WorkbenchInner() {
               {currentUser.unitName}):
             </strong>{" "}
             Penetapan skor wawancara &amp; Target Direktorat dikunci khusus untuk{" "}
-            <strong>GRC (IT Governance, Risk &amp; Policy)</strong>.
+            <strong>{ACTIVE_ORG_PROFILE.governanceUnitCode} ({ACTIVE_ORG_PROFILE.governanceUnitName})</strong>.
           </div>
           <Link
             href="/my-unit"
@@ -682,7 +684,7 @@ function WorkbenchInner() {
         {showUnitTupoksi && (
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
             <p className="text-xs font-bold uppercase tracking-wider text-slate-700">
-              Acuan Tugas Pokok dan Fungsi Resmi [{selectedUnit.code}] Sesuai SK-DIR/010/IX/2026:
+              Acuan Tugas Pokok dan Fungsi Resmi [{selectedUnit.code}] Sesuai {activeSkep.skepNumber}:
             </p>
             <ol className="space-y-1.5 text-xs text-slate-700 list-decimal pl-5 leading-relaxed">
               {selectedUnit.tupoksiItems.map((pt, i) => (
@@ -786,7 +788,7 @@ function WorkbenchInner() {
                       current.activityId,
                       nextTarget,
                       "ACTIVITY",
-                      `Diubah oleh GRC di Interview Workbench ke Target Level ${nextTarget}`
+                      `Diubah oleh ${ACTIVE_ORG_PROFILE.governanceUnitCode} di Interview Workbench ke Target Level ${nextTarget}`
                     );
                     pushToast(
                       `Target Direktorat ${current.objectiveId} Diubah ke Level ${nextTarget}`,
@@ -1048,7 +1050,7 @@ function WorkbenchInner() {
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">
               <ShieldCheck className="h-3.5 w-3.5" />
-              Panel Kanan • Penilaian Level {activeEvalLevel} oleh GRC
+              Panel Kanan • Penilaian Level {activeEvalLevel} oleh {ACTIVE_ORG_PROFILE.governanceUnitCode}
             </span>
             <span className="text-[11px] text-slate-400">
               Update: {current.lastUpdated}

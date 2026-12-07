@@ -1,5 +1,7 @@
 "use client";
 
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
+
 import React, {
   createContext,
   useCallback,
@@ -336,7 +338,7 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
                 return {
                   ...seedQ,
                   targetLevel: seedQ.targetLevel,
-                  targetRationale: "Baseline SK-DIR/010/IX/2026",
+                  targetRationale: `Baseline ${ACTIVE_ORG_PROFILE.primaryCharterNumber}`,
                   claimScore: seedQ.sampleClaimScore,
                   levelScores: buildInitialMultiLevelScores(seedQ),
                   lastUpdated: "2026-12-03",
@@ -347,7 +349,7 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
                 targetLevel: (Number(row.targetLevel) ||
                   seedQ.targetLevel) as TargetCapabilityLevel,
                 targetRationale: String(
-                  row.targetRationale || "Baseline SK-DIR/010/IX/2026"
+                  row.targetRationale || `Baseline ${ACTIVE_ORG_PROFILE.primaryCharterNumber}`
                 ),
                 claimScore: Number(row.claimScore ?? seedQ.sampleClaimScore),
                 respondentEvidenceUrl: row.respondentEvidenceUrl
@@ -775,7 +777,7 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
   ) => {
     const finalRationale =
       rationale?.trim() ||
-      `Ditetapkan manual oleh GRC pada Target Capability Level ${level}`;
+      `Ditetapkan manual oleh ${ACTIVE_ORG_PROFILE.governanceUnitCode} pada Target Capability Level ${level}`;
 
     setRawRecords((prev) =>
       prev.map((item) => {
@@ -943,7 +945,7 @@ export function GovernanceProvider({ children }: { children: React.ReactNode }) 
     });
 
     pushToast(
-      "Database Direset ke Baseline SK-DIR/010/IX/2026",
+      `Database Direset ke Baseline ${ACTIVE_ORG_PROFILE.primaryCharterNumber}`,
       "Data operasional direset; seluruh riwayat AuditLog tetap tersimpan abadi (Append-Only).",
       "info"
     );

@@ -1,3 +1,4 @@
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -149,7 +150,7 @@ export async function POST(request: Request) {
     }
 
     const unitCode = String(
-      formData.get("unitCode") || sessionUser?.unitCode || "GRC"
+      formData.get("unitCode") || sessionUser?.unitCode || ACTIVE_ORG_PROFILE.governanceUnitCode
     )
       .trim()
       .toUpperCase();
@@ -206,7 +207,7 @@ export async function POST(request: Request) {
     });
 
     const actorEmail =
-      sessionUser?.email ?? `magic-${magicToken.slice(0, 12)}@nusantaradigital.example`;
+      sessionUser?.email ?? `magic-${magicToken.slice(0, 12)}@${ACTIVE_ORG_PROFILE.emailDomain}`;
     const actorUnit = sessionUser?.unitCode ?? unitCode;
     const autoVerified = isGovernanceOperator(sessionUser?.role);
 

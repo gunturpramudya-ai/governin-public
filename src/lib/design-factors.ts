@@ -1,3 +1,4 @@
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
 import {
   AchievedCapabilityLevel,
   CobitDomain,
@@ -66,76 +67,13 @@ export const COBIT_CAPABILITY_LEVELS: CapabilityLevelMeta[] = [
   },
 ];
 
-export const DEFAULT_ENTERPRISE_DESIGN_FACTORS: DesignFactorsInput = {
-  df1GrowthAcquisition: 5,
-  df1InnovationDifferentiation: 5,
-  df1CostLeadership: 3,
-  df1ClientServiceStability: 5,
-  df3InvestmentPortfolioRisk: 4,
-  df3ProgramDeliveryRisk: 4,
-  df3VendorAllianceRisk: 4,
-  df3RegulatoryDataComplianceRisk: 5,
-  df3CyberSecInfrastructureRisk: 5,
-  df5HighThreatPct: 80,
-  df6HighCompliancePct: 85,
-  df7StrategicItRole: 5,
-  df8OutsourcingAllianceIntensity: 4,
-  df9AgileDevopsAdoption: 4,
-};
+export const DEFAULT_ENTERPRISE_DESIGN_FACTORS: DesignFactorsInput =
+  ACTIVE_ORG_PROFILE.defaultDesignFactors;
 
 export const DESIGN_FACTOR_PRESETS: Record<
   string,
   { label: string; description: string; values: DesignFactorsInput }
-> = {
-  ENTERPRISE_STRATEGIC_PKI: {
-    label: "Profil Resmi Enterprise Digital Business (High Compliance PKI & Agile)",
-    description:
-      "Sesuai konteks SK-DIR/010/IX/2026: regulasi ketat CA/PKI, UU PDP & ISO 27001, inovasi SaaS/Digital Identity, serta eksekusi Agile Tribes (TRB).",
-    values: DEFAULT_ENTERPRISE_DESIGN_FACTORS,
-  },
-  COMMERCIAL_EXPANSION: {
-    label: "Profil Akselerasi Komersial, Kemitraan & Portofolio",
-    description:
-      "Menitikberatkan ekspansi pasar Enterprise/Government (COM), aliansi strategis (PRT), dan kecepatan delivery solusi (DLV/DEV).",
-    values: {
-      df1GrowthAcquisition: 5,
-      df1InnovationDifferentiation: 5,
-      df1CostLeadership: 4,
-      df1ClientServiceStability: 4,
-      df3InvestmentPortfolioRisk: 5,
-      df3ProgramDeliveryRisk: 5,
-      df3VendorAllianceRisk: 5,
-      df3RegulatoryDataComplianceRisk: 4,
-      df3CyberSecInfrastructureRisk: 4,
-      df5HighThreatPct: 60,
-      df6HighCompliancePct: 65,
-      df7StrategicItRole: 5,
-      df8OutsourcingAllianceIntensity: 5,
-      df9AgileDevopsAdoption: 5,
-    },
-  },
-  FOUNDATION_STABILIZATION: {
-    label: "Profil Stabilisasi Fondasi Dasar (Pembenahan Awal)",
-    description:
-      "Profil konservatif untuk organisasi yang baru berbenah dari Capability Level 0–1 agar fokus ke disiplin dasar Level 2–3.",
-    values: {
-      df1GrowthAcquisition: 3,
-      df1InnovationDifferentiation: 3,
-      df1CostLeadership: 3,
-      df1ClientServiceStability: 4,
-      df3InvestmentPortfolioRisk: 3,
-      df3ProgramDeliveryRisk: 3,
-      df3VendorAllianceRisk: 3,
-      df3RegulatoryDataComplianceRisk: 4,
-      df3CyberSecInfrastructureRisk: 4,
-      df5HighThreatPct: 45,
-      df6HighCompliancePct: 55,
-      df7StrategicItRole: 3,
-      df8OutsourcingAllianceIntensity: 3,
-      df9AgileDevopsAdoption: 3,
-    },
-  },
-};
+> = ACTIVE_ORG_PROFILE.designFactorPresets;
 
 interface ObjectiveWeightSpec {
   growth: number;
@@ -466,7 +404,7 @@ export function getLevelEvaluationRubric(params: {
       evidenceItems: [
         `SOP / Standar ${objectiveId} yang telah disahkan berlaku lintas divisi di Direktorat Digital Business (bukan sekadar aturan lokal internal unit)`,
         `Matriks RACI & bukti integrasi alur kerja antara [${unitCodeLabel}] dengan departemen terkait lainnya`,
-        `Rekaman pelatihan/sosialisasi standar proses serta laporan hasil tinjauan kepatuhan berkala oleh GRC`,
+        `Rekaman pelatihan/sosialisasi standar proses serta laporan hasil tinjauan kepatuhan berkala oleh ${ACTIVE_ORG_PROFILE.governanceUnitCode}`,
       ],
     };
   }

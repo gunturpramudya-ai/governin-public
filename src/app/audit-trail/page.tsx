@@ -1,5 +1,7 @@
 "use client";
 
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
+
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
@@ -45,7 +47,7 @@ const ACTION_BADGE_STYLE: Record<string, string> = {
     "bg-emerald-100 text-emerald-900 ring-1 ring-emerald-600/30",
   UPLOAD_EVIDENCE_S3: "bg-cyan-50 text-cyan-800 ring-1 ring-cyan-600/25",
   VERIFY_EVIDENCE_SHA256: "bg-teal-50 text-teal-800 ring-1 ring-teal-600/25",
-  APPROVE_EVIDENCE_GRC: "bg-emerald-100 text-emerald-900 ring-1 ring-emerald-600/30",
+  APPROVE_EVIDENCE_GOV: "bg-emerald-100 text-emerald-900 ring-1 ring-emerald-600/30",
   VERIFY_WORM_PROTECTION: "bg-slate-900 text-cyan-300",
 };
 
@@ -183,7 +185,7 @@ export default function LiveAuditTrailPage() {
     "APPROVE_RISK_WAIVER",
     "UPLOAD_EVIDENCE_S3",
     "VERIFY_EVIDENCE_SHA256",
-    "APPROVE_EVIDENCE_GRC",
+    "APPROVE_EVIDENCE_GOV",
     "ISSUE_BERITA_ACARA",
     "COUNTERSIGN_BERITA_ACARA",
     "VERIFY_WORM_PROTECTION",
@@ -203,7 +205,7 @@ export default function LiveAuditTrailPage() {
               Live Multi-User Audit Trail &amp; Bukti Imutabilitas
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Merekam secara otomatis setiap aktivitas login, pengisian pra-survei departemen, penetapan skor verifikasi wawancara <strong>GRC</strong>, perubahan Target Direktorat, tindak lanjut <strong>CAPA</strong>, hingga penerbitan <strong>Berita Acara Resmi</strong>. Dilindungi <em>trigger</em> PostgreSQL{" "}
+              Merekam secara otomatis setiap aktivitas login, pengisian pra-survei departemen, penetapan skor verifikasi wawancara <strong>{ACTIVE_ORG_PROFILE.governanceUnitCode}</strong>, perubahan Target Direktorat, tindak lanjut <strong>CAPA</strong>, hingga penerbitan <strong>Berita Acara Resmi</strong>. Dilindungi <em>trigger</em> PostgreSQL{" "}
               <code className="text-cyan-300 font-mono">
                 trg_audit_log_immutable
               </code>{" "}
@@ -248,7 +250,7 @@ export default function LiveAuditTrailPage() {
         </div>
         <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-soft">
           <p className="text-xs font-bold uppercase text-slate-400">
-            Verifikasi Wawancara GRC
+            Verifikasi Wawancara {ACTIVE_ORG_PROFILE.governanceUnitCode}
           </p>
           <p className="text-3xl font-bold text-indigo-600 mt-2">
             {stats.verifyCount}

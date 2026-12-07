@@ -1,5 +1,7 @@
 "use client";
 
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
+
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -52,7 +54,7 @@ const NAV_ITEMS = [
   {
     href: "/workbench",
     label: "Interview Workbench",
-    sublabel: "Meja Verifikasi GRC (Lvl 0–5)",
+    sublabel: `Meja Verifikasi ${ACTIVE_ORG_PROFILE.governanceUnitCode} (Lvl 0–5)`,
     icon: SplitSquareHorizontal,
   },
   {
@@ -82,7 +84,7 @@ const NAV_ITEMS = [
   {
     href: "/org-map",
     label: "Struktur & Tupoksi SKEP",
-    sublabel: "Piagam SK-DIR/010/IX/2026",
+    sublabel: `Struktur ${ACTIVE_ORG_PROFILE.primaryCharterNumber}`,
     icon: Network,
   },
   {
@@ -153,7 +155,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const isAdminGpo = isGovernanceOperator(currentUser?.role);
 
   const handleCopyMagicLink = () => {
-    const unitSlug = (currentUser?.unitCode ?? "nusantara").toLowerCase();
+    const unitSlug = (currentUser?.unitCode ?? ACTIVE_ORG_PROFILE.governanceUnitCode.toLowerCase()).toLowerCase();
     const url =
       typeof window !== "undefined"
         ? `${window.location.origin}/survey/token-${unitSlug}`
@@ -182,11 +184,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   GOVERNIN
                 </span>
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30">
-                  v3.6
+                  v3.7
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                Nusantara Digital GRC Suite
+                {ACTIVE_ORG_PROFILE.sidebarSubtitle}
               </p>
             </div>
           </div>

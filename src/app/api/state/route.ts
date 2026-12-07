@@ -1,3 +1,4 @@
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ensureGovernanceDbSeeded } from "@/lib/db-bootstrap";
@@ -18,7 +19,7 @@ export async function GET() {
           orderBy: { createdAt: "asc" },
         }),
         prisma.designFactorProfile.findUnique({
-          where: { code: "NUSANTARA_DDB_2026" },
+          where: { code: ACTIVE_ORG_PROFILE.designFactorProfileCode },
         }),
         prisma.auditLog.count(),
         prisma.officialBeritaAcara.count(),
@@ -40,7 +41,7 @@ export async function GET() {
         status: s.status,
         units: s.unitsJson,
       })),
-      activeSkepId: activeSkepRow?.id ?? "sk-dir-010-ix-2026",
+      activeSkepId: activeSkepRow?.id ?? ACTIVE_ORG_PROFILE.primaryCharterId,
       designFactors: dfProfile?.factorsJson ?? null,
       auditCount,
       baCount,

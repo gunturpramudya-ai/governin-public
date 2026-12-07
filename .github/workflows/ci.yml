@@ -18,7 +18,10 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Install dependencies
+      - name: Verify Public Repo Safety (Zero Leak Guard)
+        run: node scripts/verify-public-safety.mjs
+
+      - name: Install dependencies & resolve default profile
         run: npm install
 
       - name: Generate Prisma Client
@@ -27,5 +30,5 @@ jobs:
       - name: TypeScript Strict Check
         run: npm run typecheck
 
-      - name: Run COBIT 2019 Scoring & RBAC Unit Tests
+      - name: Run COBIT 2019, Profile Loader & S3 Vault Unit Tests
         run: npm test

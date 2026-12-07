@@ -1,5 +1,7 @@
 "use client";
 
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
+
 import React, { useMemo, useState } from "react";
 import {
   CheckCircle2,
@@ -39,12 +41,7 @@ const MATURITY_OPTIONS = [
   },
 ];
 
-const PERSONA_GROUPS = [
-  { label: "OPD • Produk, Delivery & Tribe (DEV, DLV, TRB)", codes: ["DEV", "DLV", "TRB"] },
-  { label: "COM • Komersial & Aliansi (ENT, PUB, MKT, PRT)", codes: ["ENT", "PUB", "MKT", "PRT"] },
-  { label: "SEC & PKI • Cloud Ops/Sec & Trust (SEC, PKI)", codes: ["SEC", "PKI"] },
-  { label: "STR • Governance, Arsitektur & QA (GRC, ARC, QAE)", codes: ["GRC", "ARC", "QAE"] },
-];
+const PERSONA_GROUPS = ACTIVE_ORG_PROFILE.surveyPersonaGroups;
 
 export default function RespondentMagicSurveyPage({
   params,
@@ -133,7 +130,7 @@ export default function RespondentMagicSurveyPage({
         </h1>
         <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
           Pilih kondisi yang paling menggambarkan cara kerja riil di unit kerja Anda ({activeCodes.join(", ")}). Tim{" "}
-          <strong>GRC (IT Governance, Risk &amp; Policy Dept)</strong> akan memvalidasinya bersama Anda saat sesi wawancara.
+          <strong>{ACTIVE_ORG_PROFILE.governanceUnitCode} ({ACTIVE_ORG_PROFILE.governanceUnitName})</strong> akan memvalidasinya bersama Anda saat sesi wawancara.
         </p>
 
         {/* Progress Bar */}
@@ -163,7 +160,7 @@ export default function RespondentMagicSurveyPage({
           </h2>
           <p className="text-sm text-emerald-800 max-w-lg mx-auto">
             Jawaban klaim awal Anda telah masuk ke antrean{" "}
-            <strong>Interview Workbench GRC</strong> untuk sesi verifikasi bukti.
+            <strong>Interview Workbench {ACTIVE_ORG_PROFILE.governanceUnitCode}</strong> untuk sesi verifikasi bukti.
           </p>
           <button
             type="button"
@@ -239,7 +236,7 @@ export default function RespondentMagicSurveyPage({
                 {/* Physical Evidence File Upload to MinIO S3 */}
                 <div className="pt-2">
                   <EvidenceUploaderPanel
-                    unitCode={q.resolvedUnitCodes[0] ?? "GRC"}
+                    unitCode={q.resolvedUnitCodes[0] ?? ACTIVE_ORG_PROFILE.governanceUnitCode}
                     objectiveId={q.objectiveId}
                     activityId={q.activityId}
                     evidenceCategory="SURVEY_CLAIM"
@@ -276,7 +273,7 @@ export default function RespondentMagicSurveyPage({
           <div className="flex items-center justify-between bg-white p-5 rounded-2xl border border-slate-200/80 shadow-soft">
             <div className="flex items-center gap-2 text-xs text-slate-500">
               <Sparkles className="h-4 w-4 text-indigo-500" />
-              <span>Jawaban otomatis tersinkron ke Meja Kerja GRC (IT Governance, Risk &amp; Policy)</span>
+              <span>Jawaban otomatis tersinkron ke Meja Kerja {ACTIVE_ORG_PROFILE.governanceUnitCode} ({ACTIVE_ORG_PROFILE.governanceUnitName})</span>
             </div>
             <button
               type="submit"

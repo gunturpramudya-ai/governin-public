@@ -1,5 +1,7 @@
 "use client";
 
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
+
 import React, { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -23,22 +25,7 @@ import {
 } from "@/lib/auth";
 import { useGovernanceStore } from "@/context/GovernanceStore";
 
-const GROUP_FILTERS = [
-  { key: "SEMUA", label: "Semua Unit (17)" },
-  {
-    key: "Strategy, Architecture & Governance Division (STR)",
-    label: "STR (GRC, ARC, PKI, QAE)",
-  },
-  {
-    key: "Digital Commercial Division (COM)",
-    label: "COM (ENT, PUB, MKT, PRT)",
-  },
-  {
-    key: "Digital Product & Cloud Operations Division (OPD)",
-    label: "OPD (SEC, DEV, DLV, TRB)",
-  },
-  { key: "Directorate & Advisory", label: "Direktorat & SME" },
-] as const;
+const GROUP_FILTERS = ACTIVE_ORG_PROFILE.loginDivisionFilters;
 
 function LoginInner() {
   const router = useRouter();
@@ -46,7 +33,7 @@ function LoginInner() {
   const nextPath = searchParams?.get("next") || "/";
   const { refreshAuthSession, pushToast } = useGovernanceStore();
 
-  const [identifier, setIdentifier] = useState("GRC");
+  const [identifier, setIdentifier] = useState(ACTIVE_ORG_PROFILE.governanceUnitCode);
   const [password, setPassword] = useState(DEFAULT_SHARED_PASSWORD);
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -136,11 +123,11 @@ function LoginInner() {
               <div className="flex items-center gap-2">
                 <span className="text-xl font-bold tracking-tight">GOVERNIN</span>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30">
-                  v3.6 • COBIT 2019
+                  v3.7 • COBIT 2019
                 </span>
               </div>
               <p className="text-xs text-slate-400">
-                PT Nusantara Digital Tbk • Enterprise Governance Showcase
+                {ACTIVE_ORG_PROFILE.orgShortName} • {ACTIVE_ORG_PROFILE.directorateName}
               </p>
             </div>
           </div>
@@ -148,20 +135,34 @@ function LoginInner() {
           <div className="space-y-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-white/10 text-cyan-300 ring-1 ring-white/15">
               <Sparkles className="h-3.5 w-3.5" />
-              SK-DIR/010/IX/2026 • Multi-Department Sandbox
+              {ACTIVE_ORG_PROFILE.editionBadge} • {ACTIVE_ORG_PROFILE.primaryCharterNumber}
             </span>
             <h1 className="text-2xl sm:text-3xl font-bold leading-tight">
               Portal Login Tata Kelola TI Lintas Unit Kerja
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Gunakan <strong>Kode Unit Kerja</strong> (misalnya{" "}
-              <code className="text-cyan-300 font-mono font-bold">GRC</code>,{" "}
-              <code className="text-cyan-300 font-mono font-bold">STR</code>,{" "}
-              <code className="text-cyan-300 font-mono font-bold">COM</code>,{" "}
-              <code className="text-cyan-300 font-mono font-bold">OPD</code>,{" "}
-              <code className="text-cyan-300 font-mono font-bold">TRB</code>,{" "}
-              <code className="text-cyan-300 font-mono font-bold">SEC</code>) atau email korporat.{" "}
-              <strong>GRC (IT Governance, Risk &amp; Policy)</strong> memegang otoritas penuh verifikasi tata kelola, sementara unit lainnya mengisi survei &amp; tindak lanjut CAPA.
+              Gunakan <strong>Kode Unit Kerja</strong> (contoh:{" "}
+              <code className="text-cyan-300 font-mono font-bold">
+                {ACTIVE_ORG_PROFILE.governanceUnitCode}
+              </code>
+              ,{" "}
+              <code className="text-cyan-300 font-mono font-bold">
+                {ACTIVE_ORG_PROFILE.defaultDivisionCode}
+              </code>
+              ,{" "}
+              <code className="text-cyan-300 font-mono font-bold">
+                {ACTIVE_ORG_PROFILE.sampleOpsUnitCode}
+              </code>
+              ,{" "}
+              <code className="text-cyan-300 font-mono font-bold">
+                {ACTIVE_ORG_PROFILE.pkiUnitCode}
+              </code>
+              ) atau email korporat.{" "}
+              <strong>
+                {ACTIVE_ORG_PROFILE.governanceUnitCode} (
+                {ACTIVE_ORG_PROFILE.governanceUnitName})
+              </strong>{" "}
+              memegang otoritas penuh verifikasi tata kelola, sementara unit lainnya mengisi survei &amp; tindak lanjut CAPA.
             </p>
           </div>
 
@@ -177,7 +178,7 @@ function LoginInner() {
             <form onSubmit={handleFormSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                  Kode Unit Kerja atau Email (Contoh: <code className="text-indigo-300">GRC</code> / <code className="text-indigo-300">grc@nusantaradigital.example</code>)
+                  Kode Unit Kerja atau Email (Contoh: <code className="text-indigo-300">{ACTIVE_ORG_PROFILE.governanceUnitCode}</code> / <code className="text-indigo-300">{ACTIVE_ORG_PROFILE.accounts[0]?.email}</code>)
                 </label>
                 <div className="relative">
                   <Mail className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -186,7 +187,7 @@ function LoginInner() {
                     required
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="Ketik Kode Unit (GRC, ARC, QAE, PKI, TRB, SEC...) atau Email"
+                    placeholder={`Ketik Kode Unit (${ACTIVE_ORG_PROFILE.governanceUnitCode}, ${ACTIVE_ORG_PROFILE.architectureUnitCode}, ${ACTIVE_ORG_PROFILE.sampleOpsUnitCode}...) atau Email`}
                     className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-700 text-white font-semibold focus:outline-none focus:border-indigo-500"
                   />
                 </div>
@@ -229,7 +230,7 @@ function LoginInner() {
         </div>
 
         <div className="pt-6 text-[11px] text-slate-400 flex items-center justify-between">
-          <span>Kode Unit Resmi: STR, COM, OPD, GRC, SME, TRB, dll.</span>
+          <span>Profil Aktif: {ACTIVE_ORG_PROFILE.profileId} ({ACTIVE_ORG_PROFILE.primaryCharterNumber})</span>
           <span>Standar COBIT 2019 &amp; ISO/IEC 330xx</span>
         </div>
       </div>
@@ -243,7 +244,7 @@ function LoginInner() {
                 Direktori Kode Unit Kerja Resmi
               </span>
               <h2 className="text-xl font-bold text-slate-900 mt-0.5">
-                Pilih Unit Kerja (STR, COM, OPD, GRC, ARC, QAE, PKI, TRB, SEC, DEV, DLV, PRT, PUB, ENT, MKT, SME, DIR)
+                Pilih Unit Kerja ({ACTIVE_ORG_PROFILE.units.map((u) => u.code).join(", ")})
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 Klik kartu untuk mengisi Kode Unit otomatis atau klik <strong>Masuk &rarr;</strong>
@@ -256,7 +257,7 @@ function LoginInner() {
                 type="text"
                 value={searchAcc}
                 onChange={(e) => setSearchAcc(e.target.value)}
-                placeholder="Cari kode (GRC, TRB, ENT)..."
+                placeholder={`Cari kode (${ACTIVE_ORG_PROFILE.governanceUnitCode}, ${ACTIVE_ORG_PROFILE.sampleOpsUnitCode})...`}
                 className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
               />
             </div>

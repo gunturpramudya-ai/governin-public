@@ -1,3 +1,4 @@
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error: "FORBIDDEN",
-        message: "Hanya GRC (IT Governance, Risk & Policy Dept) yang berwenang menerbitkan Berita Acara Asesmen.",
+        message: `Hanya [${ACTIVE_ORG_PROFILE.governanceUnitCode}] ${ACTIVE_ORG_PROFILE.governanceUnitName} yang berwenang menerbitkan Berita Acara Asesmen.`,
       },
       { status: 403 }
     );
@@ -55,7 +56,7 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const baNumber = String(body.baNumber || "").trim();
-    const skepNumber = String(body.skepNumber || "SK-DIR/010/IX/2026");
+    const skepNumber = String(body.skepNumber || ACTIVE_ORG_PROFILE.primaryCharterNumber);
     const unitCode = String(body.unitCode || "").toUpperCase();
     const unitName = String(body.unitName || "");
     const assessorName = String(body.assessorName || user.fullName);
@@ -120,9 +121,9 @@ export async function POST(request: Request) {
         snapshotJson: { objectives, capas } as unknown as Prisma.InputJsonValue,
         integritySha256,
         tteSignedByGpo: true,
-        tteSignedByUnit: unitCode === "GRC",
-        unitSignedByEmail: unitCode === "GRC" ? user.email : null,
-        unitSignedAt: unitCode === "GRC" ? new Date() : null,
+        tteSignedByUnit: unitCode === ACTIVE_ORG_PROFILE.governanceUnitCode,
+        unitSignedByEmail: unitCode === ACTIVE_ORG_PROFILE.governanceUnitCode ? user.email : null,
+        unitSignedAt: unitCode === ACTIVE_ORG_PROFILE.governanceUnitCode ? new Date() : null,
       },
     });
 

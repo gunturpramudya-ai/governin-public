@@ -1,3 +1,4 @@
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const actorEmail = sessionUser?.email ?? String(body?.magicToken || "magic-link@nusantaradigital.example");
+    const actorEmail = sessionUser?.email ?? String(body?.magicToken || `magic-link@${ACTIVE_ORG_PROFILE.emailDomain}`);
     const actorUnit = sessionUser?.unitCode ?? "MAGIC_LINK";
 
     // 1. SUBMIT_UNIT_SURVEY or SUBMIT_MAGIC_SURVEY
@@ -89,7 +90,7 @@ export async function POST(request: Request) {
     if (actionType === "SAVE_LEVEL_VERIFICATION") {
       if (!isGovernanceOperator(sessionUser?.role)) {
         return NextResponse.json(
-          { error: "FORBIDDEN", message: "Hanya GRC yang berwenang menyimpan skor verifikasi wawancara." },
+          { error: "FORBIDDEN", message: `Hanya [${ACTIVE_ORG_PROFILE.governanceUnitCode}] yang berwenang menyimpan skor verifikasi wawancara.` },
           { status: 403 }
         );
       }
@@ -148,7 +149,7 @@ export async function POST(request: Request) {
     if (actionType === "SET_TARGET_LEVEL") {
       if (!isGovernanceOperator(sessionUser?.role)) {
         return NextResponse.json(
-          { error: "FORBIDDEN", message: "Hanya GRC yang berwenang menetapkan Target Direktorat." },
+          { error: "FORBIDDEN", message: `Hanya [${ACTIVE_ORG_PROFILE.governanceUnitCode}] yang berwenang menetapkan Target Direktorat.` },
           { status: 403 }
         );
       }
@@ -157,7 +158,7 @@ export async function POST(request: Request) {
       const scope = body.scope === "OBJECTIVE" ? "OBJECTIVE" : "ACTIVITY";
       const level = Math.max(1, Math.min(5, Number(body.level || 2)));
       const rationale = String(
-        body.rationale || `Ditetapkan oleh GRC pada Target Capability Level ${level}`
+        body.rationale || `Ditetapkan oleh ${ACTIVE_ORG_PROFILE.governanceUnitCode} pada Target Capability Level ${level}`
       );
 
       if (scope === "ACTIVITY") {
@@ -209,18 +210,18 @@ export async function POST(request: Request) {
         : [];
 
       const prevDf = await prisma.designFactorProfile.findUnique({
-        where: { code: "NUSANTARA_DDB_2026" },
+        where: { code: ACTIVE_ORG_PROFILE.designFactorProfileCode },
       });
 
       await prisma.designFactorProfile.upsert({
-        where: { code: "NUSANTARA_DDB_2026" },
+        where: { code: ACTIVE_ORG_PROFILE.designFactorProfileCode },
         update: {
           factorsJson: designFactors as Prisma.InputJsonValue,
           updatedBy: actorEmail,
         },
         create: {
-          code: "NUSANTARA_DDB_2026",
-          name: "Profil Enterprise PT Nusantara Digital Tbk (SK-DIR/010/IX/2026)",
+          code: ACTIVE_ORG_PROFILE.designFactorProfileCode,
+          name: `${ACTIVE_ORG_PROFILE.orgShortName} (${ACTIVE_ORG_PROFILE.primaryCharterNumber})`,
           factorsJson: designFactors as Prisma.InputJsonValue,
           updatedBy: actorEmail,
         },
@@ -244,7 +245,7 @@ export async function POST(request: Request) {
             ? "APPLY_DESIGN_FACTOR_TARGETS"
             : "UPDATE_DESIGN_FACTORS",
         entityType: "DesignFactorProfile",
-        entityId: "NUSANTARA_DDB_2026",
+        entityId: ACTIVE_ORG_PROFILE.designFactorProfileCode,
         beforeState: prevDf?.factorsJson ?? null,
         afterState: {
           designFactors,
@@ -311,14 +312,14 @@ export async function POST(request: Request) {
 
       if (nextStatus === "VERIFIED_CLOSED" && !isGovernanceOperator(sessionUser?.role)) {
         return NextResponse.json(
-          { error: "FORBIDDEN", message: "Hanya GRC yang berwenang menutup tiket CAPA." },
+          { error: "FORBIDDEN", message: `Hanya [${ACTIVE_ORG_PROFILE.governanceUnitCode}] yang berwenang menutup tiket CAPA.` },
           { status: 403 }
         );
       }
 
       if (nextStatus === "RISK_WAIVED" && !canApproveRiskWaiver(sessionUser?.role)) {
         return NextResponse.json(
-          { error: "FORBIDDEN", message: "Persetujuan Risk Waiver hanya untuk Direksi, Kepala Divisi, atau GRC." },
+          { error: "FORBIDDEN", message: `Persetujuan Risk Waiver hanya untuk Direksi, Kepala Divisi, atau [${ACTIVE_ORG_PROFILE.governanceUnitCode}].` },
           { status: 403 }
         );
       }
@@ -426,7 +427,7 @@ export async function POST(request: Request) {
     if (actionType === "RESET_BASELINE") {
       if (!isGovernanceOperator(sessionUser?.role)) {
         return NextResponse.json(
-          { error: "FORBIDDEN", message: "Hanya GRC yang dapat mereset simulasi baseline." },
+          { error: "FORBIDDEN", message: `Hanya [${ACTIVE_ORG_PROFILE.governanceUnitCode}] yang dapat mereset simulasi baseline.` },
           { status: 403 }
         );
       }
@@ -435,15 +436,15 @@ export async function POST(request: Request) {
       await prisma.governanceCapaTicket.deleteMany({});
       await prisma.governanceSkepSnapshot.deleteMany({});
       await prisma.designFactorProfile.upsert({
-        where: { code: "NUSANTARA_DDB_2026" },
+        where: { code: ACTIVE_ORG_PROFILE.designFactorProfileCode },
         update: {
           factorsJson:
             DEFAULT_ENTERPRISE_DESIGN_FACTORS as unknown as Prisma.InputJsonValue,
           updatedBy: actorEmail,
         },
         create: {
-          code: "NUSANTARA_DDB_2026",
-          name: "Profil Enterprise PT Nusantara Digital Tbk (SK-DIR/010/IX/2026)",
+          code: ACTIVE_ORG_PROFILE.designFactorProfileCode,
+          name: `${ACTIVE_ORG_PROFILE.orgShortName} (${ACTIVE_ORG_PROFILE.primaryCharterNumber})`,
           factorsJson:
             DEFAULT_ENTERPRISE_DESIGN_FACTORS as unknown as Prisma.InputJsonValue,
           updatedBy: actorEmail,
@@ -513,7 +514,7 @@ export async function POST(request: Request) {
         actorUnit,
         action: "RESET_BASELINE_STATE",
         entityType: "System",
-        entityId: "SK-DIR/010/IX/2026",
+        entityId: ACTIVE_ORG_PROFILE.primaryCharterNumber,
         afterState: { resetBy: actorEmail },
       });
 

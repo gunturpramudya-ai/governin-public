@@ -1,8 +1,9 @@
 import { PrismaClient } from "@prisma/client";
+import { ACTIVE_ORG_PROFILE } from "../src/config/active-profile";
 import {
+  ENTERPRISE_CHARTER_UNITS,
   FUNCTIONAL_SCOPES_SEED,
   GUIDED_QUESTIONS_SEED,
-  ENTERPRISE_CHARTER_UNITS,
 } from "../src/lib/seed-data";
 import { DEPARTMENT_ACCOUNTS } from "../src/lib/auth";
 import { DEFAULT_ENTERPRISE_DESIGN_FACTORS } from "../src/lib/design-factors";
@@ -11,22 +12,27 @@ import { ensureGovernanceDbSeeded } from "../src/lib/db-bootstrap";
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("1. Seeding Organization Charter SK-DIR/010/IX/2026 (PT Nusantara Digital Tbk)...");
+  console.log(
+    `1. Seeding Active Profile [${ACTIVE_ORG_PROFILE.profileId}] -> ${ACTIVE_ORG_PROFILE.orgLegalName} (${ACTIVE_ORG_PROFILE.primaryCharterNumber})...`
+  );
+
   const activeVersion = await prisma.orgStructureVersion.upsert({
-    where: { skepNumber: "SK-DIR/010/IX/2026" },
+    where: { skepNumber: ACTIVE_ORG_PROFILE.primaryCharterNumber },
     update: {
-      title: "Struktur Organisasi PT Nusantara Digital Tbk — Digital Business Directorate",
+      title: ACTIVE_ORG_PROFILE.primaryCharterTitle,
       isActive: true,
     },
     create: {
-      skepNumber: "SK-DIR/010/IX/2026",
-      title: "Struktur Organisasi PT Nusantara Digital Tbk — Digital Business Directorate",
-      effectiveDate: new Date("2026-09-01T00:00:00.000Z"),
+      skepNumber: ACTIVE_ORG_PROFILE.primaryCharterNumber,
+      title: ACTIVE_ORG_PROFILE.primaryCharterTitle,
+      effectiveDate: new Date(
+        `${ACTIVE_ORG_PROFILE.primaryCharterDate}T00:00:00.000Z`
+      ),
       isActive: true,
     },
   });
 
-  console.log("2. Seeding 15 Decoupled Functional Scopes...");
+  console.log("2. Seeding Decoupled Functional Scopes...");
   for (const fs of FUNCTIONAL_SCOPES_SEED) {
     await prisma.functionalScope.upsert({
       where: { id: fs.id },
@@ -44,7 +50,9 @@ async function main() {
     });
   }
 
-  console.log("3. Seeding 17 Organization Units & Functional Mandates...");
+  console.log(
+    `3. Seeding ${ENTERPRISE_CHARTER_UNITS.length} Organization Units & Mandates...`
+  );
   const codeToId = new Map<string, string>();
   for (const unit of ENTERPRISE_CHARTER_UNITS) {
     const parentId = unit.parentCode ? codeToId.get(unit.parentCode) ?? null : null;
@@ -96,7 +104,7 @@ async function main() {
     }
   }
 
-  console.log("4. Seeding 17 Sandbox Demo Accounts...");
+  console.log(`4. Seeding ${DEPARTMENT_ACCOUNTS.length} Department Accounts...`);
   for (const acc of DEPARTMENT_ACCOUNTS) {
     const orgUnitId = codeToId.get(acc.unitCode);
     if (!orgUnitId) continue;
@@ -118,7 +126,7 @@ async function main() {
     });
   }
 
-  console.log("5. Seeding COBIT 2019 Objectives, Practices & Activities...");
+  console.log(`5. Seeding ${GUIDED_QUESTIONS_SEED.length} COBIT 2019 Activities...`);
   for (const q of GUIDED_QUESTIONS_SEED) {
     await prisma.cobitObjective.upsert({
       where: { id: q.objectiveId },
@@ -164,24 +172,26 @@ async function main() {
     });
   }
 
-  console.log("6. Seeding Default COBIT 2019 Design Factors Profile...");
+  console.log("6. Seeding Active COBIT 2019 Design Factors Profile...");
   await prisma.designFactorProfile.upsert({
-    where: { code: "NUSANTARA_DDB_2026" },
+    where: { code: ACTIVE_ORG_PROFILE.designFactorProfileCode },
     update: {
-      name: "Profil Enterprise PT Nusantara Digital Tbk (SK-DIR/010/IX/2026)",
+      name: `${ACTIVE_ORG_PROFILE.orgShortName} (${ACTIVE_ORG_PROFILE.primaryCharterNumber})`,
       factorsJson: DEFAULT_ENTERPRISE_DESIGN_FACTORS as unknown as object,
-      updatedBy: "GRC",
+      updatedBy: ACTIVE_ORG_PROFILE.governanceUnitCode,
     },
     create: {
-      code: "NUSANTARA_DDB_2026",
-      name: "Profil Enterprise PT Nusantara Digital Tbk (SK-DIR/010/IX/2026)",
+      code: ACTIVE_ORG_PROFILE.designFactorProfileCode,
+      name: `${ACTIVE_ORG_PROFILE.orgShortName} (${ACTIVE_ORG_PROFILE.primaryCharterNumber})`,
       factorsJson: DEFAULT_ENTERPRISE_DESIGN_FACTORS as unknown as object,
-      updatedBy: "GRC",
+      updatedBy: ACTIVE_ORG_PROFILE.governanceUnitCode,
     },
   });
 
-  console.log("7. Seeding Multi-User Operational Tables & Installing WORM AuditLog Trigger...");
-  await ensureGovernanceDbSeeded();
+  console.log(
+    "7. Synchronizing Operational Multi-User Tables & WORM AuditLog Trigger..."
+  );
+  await ensureGovernanceDbSeeded(true);
 
   await prisma.$executeRawUnsafe(`
     CREATE OR REPLACE FUNCTION prevent_audit_log_mutation()
@@ -204,26 +214,29 @@ async function main() {
     END $$;
   `);
 
-  const existingLogs = await prisma.auditLog.count();
-  if (existingLogs === 0) {
-    await prisma.auditLog.create({
-      data: {
-        actorEmail: "grc@nusantaradigital.example",
-        actorUnit: "GRC",
-        action: "INIT_GOVERNIN_PUBLIC_SANDBOX",
-        entityType: "OrgStructureVersion",
-        entityId: "SK-DIR/010/IX/2026",
-        afterState: {
-          edition: "Public Portfolio Edition v3.6",
-          unitsSeeded: 17,
-          activitiesSeeded: GUIDED_QUESTIONS_SEED.length,
-          wormTrigger: "ACTIVE",
-        },
-      },
-    });
-  }
+  const govAcc =
+    DEPARTMENT_ACCOUNTS.find((a) => a.role === "GOV_POLICY_ADMIN") ??
+    DEPARTMENT_ACCOUNTS[0];
 
-  console.log("Seeding Governin Public Edition v3.6 selesai.");
+  await prisma.auditLog.create({
+    data: {
+      actorEmail: govAcc.email,
+      actorUnit: ACTIVE_ORG_PROFILE.governanceUnitCode,
+      action: "SEED_ACTIVE_ORG_PROFILE",
+      entityType: "OrgStructureVersion",
+      entityId: ACTIVE_ORG_PROFILE.primaryCharterNumber,
+      afterState: {
+        profileId: ACTIVE_ORG_PROFILE.profileId,
+        isCustomLocalProfile: ACTIVE_ORG_PROFILE.isCustomLocalProfile,
+        unitsSeeded: ENTERPRISE_CHARTER_UNITS.length,
+        activitiesSeeded: GUIDED_QUESTIONS_SEED.length,
+      },
+    },
+  });
+
+  console.log(
+    `Seeding Governin v3.7 selesai -> Active Profile: ${ACTIVE_ORG_PROFILE.profileId} (${ACTIVE_ORG_PROFILE.orgShortName}).`
+  );
 }
 
 main()

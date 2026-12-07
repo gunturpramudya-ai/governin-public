@@ -1,3 +1,4 @@
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -30,7 +31,7 @@ export async function POST(
         {
           error: "FORBIDDEN",
           message:
-            "Hanya GRC (IT Governance, Risk & Policy Dept) yang berwenang mengesahkan bukti wawancara.",
+            `Hanya [${ACTIVE_ORG_PROFILE.governanceUnitCode}] ${ACTIVE_ORG_PROFILE.governanceUnitName} yang berwenang mengesahkan bukti wawancara.`,
         },
         { status: 403 }
       );
@@ -66,7 +67,7 @@ export async function POST(
       actorEmail: user.email,
       actorUnit: user.unitCode,
       action: markApproved
-        ? "APPROVE_EVIDENCE_GRC"
+        ? "APPROVE_EVIDENCE_GOV"
         : "VERIFY_EVIDENCE_SHA256",
       entityType: "EvidenceVaultFile",
       entityId: record.id,

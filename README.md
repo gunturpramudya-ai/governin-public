@@ -36,3 +36,11 @@ docker compose exec web npm test
   - Akun Unit Lainnya: `SEC`, `PKI`, `ARC`, `QAE`, `DEV`, `DLV`, `TRB`, `ENT`, `PUB`, `MKT`, `PRT`, `SME`, `DIR`
   - Kata Sandi Demo Sandbox: **`DemoGov#2026`**
 - **S3 Object Browser**: `http://localhost:9001/buckets/cobit-evidence-vault/`
+
+---
+
+## Pluggable Local Organization Profile (`org-profile.local.json`)
+
+Repositori publik ini dirancang dengan arsitektur **Single Codebase + Pluggable Profile**:
+- **Tanpa berkas lokal (Default di GitHub Public & CI)**: Otomatis menjalankan profil sandbox publik (*PT Nusantara Digital Tbk* — Kode Otoritas `GRC`, Sandi `DemoGov#2026`).
+- **Dengan `org-profile.local.json` di Root Proyek (Dev Lokal Internal)**: Taruh berkas `org-profile.local.json` (otomatis dikecualikan oleh `.gitignore` dan diverifikasi oleh `npm run check:public-safety`), maka seluruh kode unit, akun login, struktur organisasi, tupoksi, dan kop Berita Acara otomatis mengikuti profil internal Anda saat `npm run dev` atau `docker compose up --build -d` dijalankan.

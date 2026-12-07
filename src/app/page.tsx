@@ -1,5 +1,7 @@
 "use client";
 
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
+
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -89,7 +91,7 @@ export default function ExecutiveDashboardPage() {
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-indigo-200 text-xs font-medium mb-3 ring-1 ring-white/15">
               <Users className="h-3.5 w-3.5" />
-              PT Nusantara Digital Tbk • Digital Business Directorate ({activeSkep.skepNumber})
+              {ACTIVE_ORG_PROFILE.orgShortName} • {ACTIVE_ORG_PROFILE.directorateName} ({activeSkep.skepNumber})
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
               Executive COBIT 2019 Command Center
@@ -98,7 +100,7 @@ export default function ExecutiveDashboardPage() {
               Memantau kesenjangan antara <strong>Klaim Pra-Survei Departemen</strong> dengan{" "}
               <strong>Fakta Bukti Wawancara</strong> yang diverifikasi oleh{" "}
               <span className="text-indigo-300 font-semibold">
-                Governance &amp; Policy Department
+                {ACTIVE_ORG_PROFILE.governanceUnitName} ({ACTIVE_ORG_PROFILE.governanceUnitCode})
               </span>
               .
             </p>
@@ -227,7 +229,7 @@ export default function ExecutiveDashboardPage() {
           </div>
           <div className="mt-3 flex items-center gap-1.5">
             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
-              <Award className="h-3 w-3" /> Benchmark Terbaik: MEA03 (PKI Dept)
+              <Award className="h-3 w-3" /> Benchmark Terbaik: MEA03 ({ACTIVE_ORG_PROFILE.pkiUnitCode})
             </span>
           </div>
           <p className="text-[11px] text-slate-500 mt-2">

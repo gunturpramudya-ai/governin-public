@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
 import { prisma } from "@/lib/prisma";
 import {
   GUIDED_QUESTIONS_SEED,
@@ -78,13 +79,26 @@ export function buildBaselineMultiLevelScores(
   };
 }
 
-export async function ensureGovernanceDbSeeded(): Promise<void> {
+export async function ensureGovernanceDbSeeded(
+  forceRefreshProfile = false
+): Promise<void> {
+  const existingCharter = await prisma.governanceSkepSnapshot.findUnique({
+    where: { id: ACTIVE_ORG_PROFILE.primaryCharterId },
+  });
+
+  const profileSwitched = !existingCharter;
+
+  if (forceRefreshProfile || profileSwitched) {
+    await prisma.governanceSkepSnapshot.deleteMany({});
+    await prisma.governanceCapaTicket.deleteMany({});
+    await prisma.governanceActivityState.deleteMany({});
+  }
+
   const count = await prisma.governanceActivityState.count();
-  if (count === GUIDED_QUESTIONS_SEED.length) {
+  if (count === GUIDED_QUESTIONS_SEED.length && existingCharter) {
     return;
   }
 
-  // 1. Seed GovernanceActivityState
   for (const q of GUIDED_QUESTIONS_SEED) {
     const existing = await prisma.governanceActivityState.findUnique({
       where: { activityId: q.activityId },
@@ -92,8 +106,8 @@ export async function ensureGovernanceDbSeeded(): Promise<void> {
     if (!existing) {
       const rationale =
         q.targetLevel >= 3
-          ? "Target Prioritas Regulasi Ketat (DF5 Threat & DF6 Kepatuhan PKI/WebTrust / UU PDP / ISO 27001)"
-          : "Target Baseline Tahun Pertama Direktorat Digital Business (Fondasi Managed Level 2)";
+          ? `Target Prioritas Regulasi Ketat (${ACTIVE_ORG_PROFILE.primaryCharterNumber})`
+          : `Target Baseline Tahun Pertama ${ACTIVE_ORG_PROFILE.directorateName} (Managed Level 2)`;
 
       await prisma.governanceActivityState.create({
         data: {
@@ -111,7 +125,6 @@ export async function ensureGovernanceDbSeeded(): Promise<void> {
     }
   }
 
-  // 2. Seed GovernanceCapaTicket
   const capaCount = await prisma.governanceCapaTicket.count();
   if (capaCount === 0) {
     for (const c of INITIAL_CAPA_SEED) {
@@ -137,7 +150,6 @@ export async function ensureGovernanceDbSeeded(): Promise<void> {
     }
   }
 
-  // 3. Seed GovernanceSkepSnapshot
   const skepCount = await prisma.governanceSkepSnapshot.count();
   if (skepCount === 0) {
     for (let i = 0; i < INITIAL_SKEP_VERSIONS.length; i++) {
@@ -151,21 +163,21 @@ export async function ensureGovernanceDbSeeded(): Promise<void> {
           status: s.status,
           isActive: i === 0,
           unitsJson: s.units as unknown as Prisma.InputJsonValue,
+          updatedBy: ACTIVE_ORG_PROFILE.governanceUnitCode,
         },
       });
     }
   }
 
-  // 4. Seed DesignFactorProfile
   await prisma.designFactorProfile.upsert({
-    where: { code: "NUSANTARA_DDB_2026" },
+    where: { code: ACTIVE_ORG_PROFILE.designFactorProfileCode },
     update: {},
     create: {
-      code: "NUSANTARA_DDB_2026",
-      name: "Profil Enterprise PT Nusantara Digital Tbk (SK-DIR/010/IX/2026)",
+      code: ACTIVE_ORG_PROFILE.designFactorProfileCode,
+      name: `${ACTIVE_ORG_PROFILE.orgShortName} (${ACTIVE_ORG_PROFILE.primaryCharterNumber})`,
       factorsJson:
         DEFAULT_ENTERPRISE_DESIGN_FACTORS as unknown as Prisma.InputJsonValue,
-      updatedBy: "GRC",
+      updatedBy: ACTIVE_ORG_PROFILE.governanceUnitCode,
     },
   });
 }

@@ -1,3 +1,4 @@
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
 export interface BeritaAcaraObjectiveItem {
   objectiveId: string;
   activityId: string;
@@ -77,7 +78,7 @@ export function formatOfficialBaNumber(
   const monthIdx = Number.isNaN(parsed.getTime()) ? 11 : parsed.getMonth();
   const romanMonth = ROMAN_MONTHS[monthIdx] ?? "XII";
   const seq = String(Math.max(1, sequenceNum)).padStart(3, "0");
-  return `BA-GRC/${seq}/GRC-${unitCode.toUpperCase()}/${romanMonth}/${year}`;
+  return `BA-GRC/${seq}/${ACTIVE_ORG_PROFILE.governanceUnitCode}-${unitCode.toUpperCase()}/${romanMonth}/${year}`;
 }
 
 export async function computeBeritaAcaraSha256(payload: {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
 import {
   authenticateDepartmentAccount,
   createSessionToken,
@@ -9,58 +10,38 @@ import {
 } from "../auth";
 import { ENTERPRISE_CHARTER_UNITS } from "../seed-data";
 
-const REQUIRED_PUBLIC_UNIT_CODES = [
-  "STR",
-  "SME",
-  "ARC",
-  "COM",
-  "OPD",
-  "QAE",
-  "GRC",
-  "PKI",
-  "TRB",
-  "SEC",
-  "DEV",
-  "DLV",
-  "PRT",
-  "PUB",
-  "ENT",
-  "MKT",
-  "DIR",
-];
-
-describe("Public Sandbox Multi-Department Authentication & Governance Authority", () => {
-  it("contains all 17 generic enterprise unit codes and sandbox accounts", () => {
-    const seededCodes = ENTERPRISE_CHARTER_UNITS.map((u) => u.code);
+describe("Pluggable Profile Multi-Department Authentication & Governance Authority", () => {
+  it("maps every seeded organization unit to a valid login account", () => {
+    expect(ENTERPRISE_CHARTER_UNITS.length).toBeGreaterThanOrEqual(15);
     const accountCodes = DEPARTMENT_ACCOUNTS.map((a) => a.unitCode);
 
-    for (const code of REQUIRED_PUBLIC_UNIT_CODES) {
-      expect(seededCodes).toContain(code);
-      expect(accountCodes).toContain(code);
+    for (const unit of ENTERPRISE_CHARTER_UNITS) {
+      expect(accountCodes).toContain(unit.code);
     }
   });
 
-  it("authenticates directly by Unit Code (e.g. GRC, TRB, QAE) as well as Sandbox Email", async () => {
-    const byCode = authenticateDepartmentAccount("GRC", DEFAULT_SHARED_PASSWORD);
+  it("authenticates Governance Operator by Unit Code and Email in active profile", async () => {
+    const govCode = ACTIVE_ORG_PROFILE.governanceUnitCode;
+    const govAccount = DEPARTMENT_ACCOUNTS.find((a) => a.unitCode === govCode)!;
+    const qaCode = ACTIVE_ORG_PROFILE.qaUnitCode;
+
+    const byCode = authenticateDepartmentAccount(govCode, DEFAULT_SHARED_PASSWORD);
     expect(byCode).not.toBeNull();
-    expect(byCode?.unitCode).toBe("GRC");
+    expect(byCode?.unitCode).toBe(govCode);
     expect(isGovernanceOperator(byCode?.role)).toBe(true);
 
     const byEmail = authenticateDepartmentAccount(
-      "grc@nusantaradigital.example",
+      govAccount.email,
       DEFAULT_SHARED_PASSWORD
     );
-    expect(byEmail?.unitCode).toBe("GRC");
+    expect(byEmail?.unitCode).toBe(govCode);
 
-    const tribeUser = authenticateDepartmentAccount("trb", DEFAULT_SHARED_PASSWORD);
-    expect(tribeUser?.unitCode).toBe("TRB");
-
-    const qaeUser = authenticateDepartmentAccount("QAE", DEFAULT_SHARED_PASSWORD);
-    expect(qaeUser?.role).toBe("DEPT_RESPONDENT");
-    expect(isGovernanceOperator(qaeUser?.role)).toBe(false);
+    const qaUser = authenticateDepartmentAccount(qaCode, DEFAULT_SHARED_PASSWORD);
+    expect(qaUser?.role).toBe("DEPT_RESPONDENT");
+    expect(isGovernanceOperator(qaUser?.role)).toBe(false);
 
     const token = await createSessionToken(byCode!);
     const decoded = await verifySessionToken(token);
-    expect(decoded?.unitCode).toBe("GRC");
+    expect(decoded?.unitCode).toBe(govCode);
   });
 });

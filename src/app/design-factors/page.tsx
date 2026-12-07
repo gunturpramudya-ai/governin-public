@@ -1,5 +1,7 @@
 "use client";
 
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
+
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -59,7 +61,7 @@ export default function DesignFactorsStudioPage() {
     if (!canEditTargets) {
       pushToast(
         "Mode Baca Transparansi",
-        "Hanya akun GRC (IT Governance, Risk & Policy Dept) yang berwenang mengubah Target Direktorat.",
+        `Hanya akun [${ACTIVE_ORG_PROFILE.governanceUnitCode}] ${ACTIVE_ORG_PROFILE.governanceUnitName} yang berwenang mengubah Target Direktorat.`,
         "warning"
       );
       return;
@@ -68,7 +70,7 @@ export default function DesignFactorsStudioPage() {
       activityId,
       lvl,
       "ACTIVITY",
-      `Ditetapkan oleh GRC di Studio Target untuk [${unitLabel}] (Target Level ${lvl})`
+      `Ditetapkan oleh ${ACTIVE_ORG_PROFILE.governanceUnitCode} di Studio Target untuk [${unitLabel}] (Target Level ${lvl})`
     );
     pushToast(
       `Target ${objectiveId} Diperbarui ke Level ${lvl}`,
@@ -174,7 +176,7 @@ export default function DesignFactorsStudioPage() {
               </h2>
             </div>
             <span className="text-[11px] text-slate-400">
-              {canEditTargets ? "Mode Edit GRC Aktif" : "Mode Baca"}
+              {canEditTargets ? "Mode Edit {ACTIVE_ORG_PROFILE.governanceUnitCode} Aktif" : "Mode Baca"}
             </span>
           </div>
 
@@ -211,7 +213,7 @@ export default function DesignFactorsStudioPage() {
             {[
               {
                 key: "df1GrowthAcquisition" as const,
-                label: "Pertumbuhan & Akuisisi Klien (COM: ENT, PUB)",
+                label: ACTIVE_ORG_PROFILE.designFactorsMeta.df1GrowthLabel,
               },
               {
                 key: "df1InnovationDifferentiation" as const,
@@ -265,11 +267,11 @@ export default function DesignFactorsStudioPage() {
               },
               {
                 key: "df3RegulatoryDataComplianceRisk" as const,
-                label: "Risiko Regulasi Sertifikasi Digital & Privasi Data (UU PDP)",
+                label: ACTIVE_ORG_PROFILE.designFactorsMeta.df3ComplianceLabel,
               },
               {
                 key: "df3CyberSecInfrastructureRisk" as const,
-                label: "Risiko Serangan Siber, Hak Akses & Infrastruktur PKI/HSM",
+                label: ACTIVE_ORG_PROFILE.designFactorsMeta.df3CyberLabel,
               },
             ].map((item) => (
               <div key={item.key} className="space-y-1">
@@ -420,7 +422,7 @@ export default function DesignFactorsStudioPage() {
               Penetapan Target Direktorat per Unit &amp; Objektif (Level 1 s.d. Level 5)
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              GRC dapat menetapkan angka Target Direktorat secara spesifik (L1–L5) pada masing-masing proses unit kerja
+              {ACTIVE_ORG_PROFILE.governanceUnitCode} dapat menetapkan angka Target Direktorat secara spesifik (L1–L5) pada masing-masing proses unit kerja
             </p>
           </div>
 

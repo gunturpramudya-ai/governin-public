@@ -1,5 +1,7 @@
 "use client";
 
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
+
 import React, {
   Suspense,
   useCallback,
@@ -72,13 +74,13 @@ function BeritaAcaraInner() {
 
   const isGpo = isGovernanceOperator(currentUser?.role);
 
-  const [selectedUnitCode, setSelectedUnitCode] = useState<string>("SEC");
+  const [selectedUnitCode, setSelectedUnitCode] = useState<string>(ACTIVE_ORG_PROFILE.sampleOpsUnitCode);
   const [interviewDate, setInterviewDate] = useState<string>(() =>
     new Date().toISOString().slice(0, 10)
   );
   const [baNumber, setBaNumber] = useState<string>("");
   const [assessorName, setAssessorName] = useState<string>(
-    "Lead Assessor — IT Governance, Risk & Policy (GRC)"
+    `Kepala / Lead Assessor ${ACTIVE_ORG_PROFILE.governanceUnitName} (${ACTIVE_ORG_PROFILE.governanceUnitCode})`
   );
   const [respondentPicName, setRespondentPicName] = useState<string>(
     "Head of Cloud Operations & Cyber Security"
@@ -261,7 +263,7 @@ function BeritaAcaraInner() {
       baNumber: baNumber || "DRAFT",
       skepNumber: activeSkep.skepNumber,
       unitCode: selectedUnit.code,
-      assessorEmail: currentUser?.email || "grc@nusantaradigital.example",
+      assessorEmail: currentUser?.email || ACTIVE_ORG_PROFILE.accounts[0]?.email || `grc@${ACTIVE_ORG_PROFILE.emailDomain}`,
       interviewDate,
       avgClaimScore: avgClaim,
       avgVerifiedScore: avgVerified,
@@ -287,8 +289,8 @@ function BeritaAcaraInner() {
     e.preventDefault();
     if (!isGpo) {
       pushToast(
-        "Khusus Otoritas GRC",
-        "Hanya akun GRC (IT Governance, Risk & Policy) yang dapat menerbitkan Berita Acara baru.",
+        `Khusus Otoritas ${ACTIVE_ORG_PROFILE.governanceUnitCode}`,
+        `Hanya akun [${ACTIVE_ORG_PROFILE.governanceUnitCode}] ${ACTIVE_ORG_PROFILE.governanceUnitName} yang dapat menerbitkan Berita Acara baru.`,
         "warning"
       );
       return;
@@ -383,7 +385,7 @@ function BeritaAcaraInner() {
   const docAssessor = activeSavedBa ? activeSavedBa.assessorName : assessorName;
   const docAssessorEmail = activeSavedBa
     ? activeSavedBa.assessorEmail
-    : "grc@nusantaradigital.example";
+    : ACTIVE_ORG_PROFILE.accounts[0]?.email || `grc@${ACTIVE_ORG_PROFILE.emailDomain}`;
   const docPicName = activeSavedBa
     ? activeSavedBa.respondentPicName
     : respondentPicName;
@@ -429,7 +431,7 @@ function BeritaAcaraInner() {
             <div className="max-w-3xl space-y-2">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-cyan-300 text-xs font-semibold ring-1 ring-white/15">
                 <FileSignature className="h-3.5 w-3.5" />
-                Generator Dokumen Formal &amp; Segel Integritas Digital Trust CA (PKI)
+                Generator Dokumen Formal &amp; Segel Integritas {ACTIVE_ORG_PROFILE.pkiSealAuthorityLabel}
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
                 Berita Acara Resmi Asesmen &amp; Rapor Kapabilitas COBIT 2019
@@ -521,7 +523,7 @@ function BeritaAcaraInner() {
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Nama Asesor GRC (Pihak Pertama)
+                  Nama Asesor {ACTIVE_ORG_PROFILE.governanceUnitCode} (Pihak Pertama)
                 </label>
                 <input
                   type="text"
@@ -676,13 +678,13 @@ function BeritaAcaraInner() {
         <header className="border-b-4 border-double border-slate-900 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <p className="text-xs font-extrabold tracking-widest uppercase text-slate-600">
-              PT NUSANTARA DIGITAL TBK
+              {ACTIVE_ORG_PROFILE.orgLegalName.toUpperCase()}
             </p>
             <h2 className="text-lg sm:text-xl font-extrabold tracking-tight uppercase text-slate-900">
-              DIGITAL BUSINESS DIRECTORATE
+              {ACTIVE_ORG_PROFILE.directorateName.toUpperCase()}
             </h2>
             <p className="text-xs text-slate-600">
-              IT Governance, Risk &amp; Policy Department (GRC) • Dasar Struktur:{" "}
+              {ACTIVE_ORG_PROFILE.governanceUnitName} ({ACTIVE_ORG_PROFILE.governanceUnitCode}) • Dasar Struktur:{" "}
               <strong>{docSkep}</strong>
             </p>
           </div>
@@ -713,8 +715,8 @@ function BeritaAcaraInner() {
         {/* Opening Legal Clause */}
         <p className="text-xs sm:text-sm leading-relaxed text-justify">
           Pada hari <strong>{formattedIndoDate}</strong>, bertempat di lingkungan{" "}
-          <strong>Digital Business Directorate PT Nusantara Digital Tbk</strong>, telah dilaksanakan sesi wawancara verifikasi bukti dan evaluasi tingkat kapabilitas proses tata kelola teknologi informasi oleh{" "}
-          <strong>[GRC] IT Governance, Risk &amp; Policy Department</strong> selaku Pihak Pertama terhadap{" "}
+          <strong>{ACTIVE_ORG_PROFILE.directorateName} {ACTIVE_ORG_PROFILE.orgLegalName}</strong>, telah dilaksanakan sesi wawancara verifikasi bukti dan evaluasi tingkat kapabilitas proses tata kelola teknologi informasi oleh{" "}
+          <strong>[{ACTIVE_ORG_PROFILE.governanceUnitCode}] {ACTIVE_ORG_PROFILE.governanceUnitName}</strong> selaku Pihak Pertama terhadap{" "}
           <strong>
             [{docUnitCode}] {docUnitName}
           </strong>{" "}
@@ -759,7 +761,7 @@ function BeritaAcaraInner() {
             </div>
             <div className="p-3 border border-slate-300">
               <span className="text-[10px] uppercase font-bold text-slate-500 block">
-                Rata-Rata Skor Verifikasi GRC
+                Rata-Rata Skor Verifikasi {ACTIVE_ORG_PROFILE.governanceUnitCode}
               </span>
               <strong className="text-sm text-emerald-700">
                 {docAvgVerified}%
@@ -819,7 +821,7 @@ function BeritaAcaraInner() {
                         )}
                         {obj.interviewNotes && (
                           <p className="text-[10px] text-indigo-800 mt-0.5">
-                            <em>Catatan GRC:</em> {obj.interviewNotes}
+                            <em>Catatan {ACTIVE_ORG_PROFILE.governanceUnitCode}:</em> {obj.interviewNotes}
                           </p>
                         )}
                       </td>
@@ -931,7 +933,7 @@ function BeritaAcaraInner() {
                     Hash Kriptografis SHA-256 &amp; Lokasi S3
                   </th>
                   <th className="border border-slate-400 p-2 text-center">
-                    Status GRC
+                    Status {ACTIVE_ORG_PROFILE.governanceUnitCode}
                   </th>
                 </tr>
               </thead>
@@ -954,7 +956,7 @@ function BeritaAcaraInner() {
                       </span>
                     </td>
                     <td className="border border-slate-400 p-2 text-center font-bold">
-                      {vf.verifiedByGpo ? "SAH GRC" : "TERUNGGAH"}
+                      {vf.verifiedByGpo ? `SAH ${ACTIVE_ORG_PROFILE.governanceUnitCode}` : "TERUNGGAH"}
                     </td>
                   </tr>
                 ))}
@@ -977,14 +979,14 @@ function BeritaAcaraInner() {
                   PIHAK PERTAMA — EVALUATOR TATA KELOLA
                 </p>
                 <p className="font-extrabold text-slate-900 mt-0.5">
-                  [GRC] IT Governance, Risk &amp; Policy Department
+                  [{ACTIVE_ORG_PROFILE.governanceUnitCode}] {ACTIVE_ORG_PROFILE.governanceUnitName}
                 </p>
               </div>
 
               <div className="my-3 p-2.5 rounded bg-emerald-50 border border-emerald-200 flex items-center gap-2 text-[11px] text-emerald-900">
                 <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
                 <span>
-                  Ditandatangani Elektronik via Internal PKI Trust Services (PKI) •{" "}
+                  Ditandatangani Elektronik via {ACTIVE_ORG_PROFILE.pkiSealAuthorityLabel} •{" "}
                   <code className="font-mono">{docAssessorEmail}</code>
                 </span>
               </div>
@@ -992,7 +994,7 @@ function BeritaAcaraInner() {
               <div>
                 <p className="font-extrabold underline">{docAssessor}</p>
                 <p className="text-[11px] text-slate-600">
-                  Governance &amp; Policy Department
+                  {ACTIVE_ORG_PROFILE.governanceUnitName}
                 </p>
               </div>
             </div>
@@ -1040,7 +1042,7 @@ function BeritaAcaraInner() {
                 <strong>{docHash}</strong>
               </span>
             </div>
-            <span className="shrink-0">GOVERNIN v3.6 • PUBLIC EDITION</span>
+            <span className="shrink-0">GOVERNIN v3.7 • {ACTIVE_ORG_PROFILE.orgShortName.toUpperCase()}</span>
           </div>
         </section>
       </article>

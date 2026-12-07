@@ -1,3 +1,4 @@
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
 import {
   ActivityScoreInput,
   CapaItem,
@@ -166,14 +167,14 @@ export function validateAssessorAuthority(input: AssessorAuthorityInput): {
   reason?: string;
 } {
   const isAuthorized =
-    input.assessorOrgCode === "GRC" ||
+    input.assessorOrgCode === ACTIVE_ORG_PROFILE.governanceUnitCode ||
     input.assessorRole === "GOV_POLICY_ADMIN";
 
   if (!isAuthorized) {
     return {
       valid: false,
       reason:
-        "Akses Ditolak: Wewenang penetapan skor verifikasi tata kelola dan penutupan CAPA hanya dimiliki oleh IT Governance, Risk & Policy Department (GRC).",
+        `Akses Ditolak: Wewenang penetapan skor verifikasi tata kelola dan penutupan CAPA hanya dimiliki oleh [${ACTIVE_ORG_PROFILE.governanceUnitCode}] ${ACTIVE_ORG_PROFILE.governanceUnitName}.`,
     };
   }
   return { valid: true };

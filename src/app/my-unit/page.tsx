@@ -1,5 +1,7 @@
 "use client";
 
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
+
 import React, { useState } from "react";
 import Link from "next/link";
 import {
@@ -50,7 +52,7 @@ export default function MyDepartmentWorkspacePage() {
     pushToast,
   } = useGovernanceStore();
 
-  const unitCode = currentUser?.unitCode ?? "GRC";
+  const unitCode = currentUser?.unitCode ?? ACTIVE_ORG_PROFILE.governanceUnitCode;
   const myUnit =
     activeSkep.units.find((u) => u.code === unitCode) ?? activeSkep.units[0];
 
@@ -85,7 +87,7 @@ export default function MyDepartmentWorkspacePage() {
     await submitUnitSurveyBatch(payloadItems);
     pushToast(
       `Survei [${myUnit.code}] Tersimpan ke PostgreSQL`,
-      "Klaim kesiapan proses unit Anda langsung muncul di Meja Wawancara GRC & terekam di AuditLog.",
+      "Klaim kesiapan proses unit Anda langsung muncul di Meja Wawancara {ACTIVE_ORG_PROFILE.governanceUnitCode} & terekam di AuditLog.",
       "success"
     );
   };
@@ -105,7 +107,7 @@ export default function MyDepartmentWorkspacePage() {
               [{myUnit.code}] {myUnit.name}
             </h1>
             <p className="text-xs sm:text-sm text-slate-300">
-              Akun Aktif: <strong className="text-white">{currentUser?.email}</strong> — Halaman khusus bagi unit Anda untuk meninjau Piagam Mandat SK-DIR/010/IX/2026, mengisi Pra-Survei COBIT 2019, dan menindaklanjuti CAPA.
+              Akun Aktif: <strong className="text-white">{currentUser?.email}</strong> — Halaman khusus bagi unit Anda untuk meninjau Tupoksi {activeSkep.skepNumber}, mengisi Pra-Survei COBIT 2019, dan menindaklanjuti CAPA.
             </p>
           </div>
 
@@ -136,7 +138,7 @@ export default function MyDepartmentWorkspacePage() {
           <div className="flex items-center gap-2">
             <FileText className="h-4 w-4 text-indigo-600" />
             <h2 className="text-base font-bold text-slate-900">
-              Tugas Pokok dan Fungsi Resmi ({myUnit.tupoksiItems.length} Butir Lengkap Sesuai SK-DIR/010/IX/2026)
+              Tugas Pokok dan Fungsi Resmi ({myUnit.tupoksiItems.length} Butir Lengkap Sesuai {activeSkep.skepNumber})
             </h2>
           </div>
           <span className="text-xs font-mono text-slate-500">
@@ -166,7 +168,7 @@ export default function MyDepartmentWorkspacePage() {
           </div>
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700">
             <Sparkles className="h-3.5 w-3.5" />
-            Tersinkron ke Governance &amp; Policy
+            Tersinkron ke {ACTIVE_ORG_PROFILE.governanceUnitName}
           </span>
         </div>
 
@@ -333,12 +335,12 @@ export default function MyDepartmentWorkspacePage() {
                         updateCapaStatus(c.id, "EVIDENCE_UPLOADED");
                         pushToast(
                           `Bukti ${c.id} Dikirim`,
-                          "Menunggu verifikasi penutupan oleh Governance & Policy Department."
+                          "Menunggu verifikasi penutupan oleh ${ACTIVE_ORG_PROFILE.governanceUnitName}."
                         );
                       }}
                       className="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold"
                     >
-                      Kirim Bukti Perbaikan ke Governance & Policy
+                      Kirim Bukti Perbaikan ke {ACTIVE_ORG_PROFILE.governanceUnitCode}
                     </button>
                   )}
                 </div>

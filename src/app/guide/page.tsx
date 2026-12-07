@@ -1,5 +1,7 @@
 "use client";
 
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
+
 import React from "react";
 import Link from "next/link";
 import {
@@ -26,15 +28,15 @@ export default function PlaybookGuidePage() {
             Buku Panduan Operasional &amp; Matriks Hak Akses
           </span>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-            Panduan Penggunaan Sistem Governin v3.6 (COBIT 2019)
+            Panduan Penggunaan Sistem Governin v3.7 (COBIT 2019)
           </h1>
           <p className="text-sm text-slate-300 leading-relaxed">
-            Pedoman langkah demi langkah bagi <strong>Governance &amp; Policy Department</strong> selaku penanggung jawab penuh tata kelola bisnis digital, serta seluruh <strong>Departemen, Divisi, &amp; Pimpinan PT Nusantara Digital Tbk</strong>.
+            Pedoman langkah demi langkah bagi <strong>Governance &amp; Policy Department</strong> selaku penanggung jawab penuh tata kelola bisnis digital, serta seluruh <strong>Departemen, Divisi, &amp; Pimpinan {ACTIVE_ORG_PROFILE.orgLegalName}</strong>.
           </p>
         </div>
       </div>
 
-      {/* Section 1: Pembagian Peran Berdasarkan Tupoksi SK-DIR/010/IX/2026 */}
+      {/* Section 1: Pembagian Peran Berdasarkan Tupoksi {ACTIVE_ORG_PROFILE.primaryCharterNumber} */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-soft space-y-3">
           <div className="flex items-center gap-2.5">
@@ -52,10 +54,10 @@ export default function PlaybookGuidePage() {
           </div>
           <ol className="text-xs sm:text-sm text-slate-700 space-y-2 list-decimal pl-5 leading-relaxed">
             <li>
-              Login menggunakan akun <code className="font-mono text-indigo-700">grc@nusantaradigital.example</code>.
+              Login menggunakan akun <code className="font-mono text-indigo-700">{ACTIVE_ORG_PROFILE.accounts[0]?.email}</code>.
             </li>
             <li>
-              Memegang wewenang penuh tata kelola bisnis digital (kebijakan, kepatuhan, manajemen risiko, tata kelola data, dan etika teknologi) sesuai SK-DIR/010/IX/2026.
+              Memegang wewenang penuh tata kelola bisnis digital (kebijakan, kepatuhan, manajemen risiko, tata kelola data, dan etika teknologi) sesuai {ACTIVE_ORG_PROFILE.primaryCharterNumber}.
             </li>
             <li>
               Membuka <strong>Interview Workbench</strong> &rarr; memilih <strong>Unit Kerja</strong> sasaran wawancara terlebih dahulu &rarr; menilai <strong>Objektif COBIT 2019 yang spesifik milik unit tersebut</strong> menggunakan skor 2 dimensi (40% Keberadaan SOP + 60% Konsistensi Bukti).
@@ -85,7 +87,7 @@ export default function PlaybookGuidePage() {
               Seluruh departemen pelaksana—termasuk <strong>Quality Assurance Department</strong> yang berfokus pada pengujian kualitas produk/solusi digital &amp; UAT (<strong>BAI07</strong>)—login menggunakan akun departemen masing-masing.
             </li>
             <li>
-              Buka menu <strong>Workspace Unit Saya</strong> untuk meninjau butir lengkap Tupoksi SK-DIR/010/IX/2026 milik departemennya.
+              Buka menu <strong>Workspace Unit Saya</strong> untuk meninjau butir lengkap Tupoksi {ACTIVE_ORG_PROFILE.primaryCharterNumber} milik departemennya.
             </li>
             <li>
               Mengisi kartu <strong>Pra-Survei Kesiapan Proses COBIT 2019</strong> sesuai praktik kerja sehari-hari sebelum sesi wawancara.
@@ -111,7 +113,7 @@ export default function PlaybookGuidePage() {
             </div>
           </div>
           <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-            Login menggunakan akun <code className="font-mono text-emerald-700">arc@nusantaradigital.example</code> untuk mengisi kesiapan proses <strong>APO03 (Enterprise Architecture)</strong> dan <strong>APO10 (Pemilihan Vendor Platform)</strong>, serta memastikan keselarasan <em>blueprint</em> arsitektur digital dan platform horizontal lintas proyek.
+            Login menggunakan akun <code className="font-mono text-emerald-700">{ACTIVE_ORG_PROFILE.accounts[1]?.email}</code> untuk mengisi kesiapan proses <strong>APO03 (Enterprise Architecture)</strong> dan <strong>APO10 (Pemilihan Vendor Platform)</strong>, serta memastikan keselarasan <em>blueprint</em> arsitektur digital dan platform horizontal lintas proyek.
           </p>
         </div>
 
@@ -175,7 +177,7 @@ export default function PlaybookGuidePage() {
               Login sebagai <strong>Governance &amp; Policy</strong> lalu buka menu <strong>Struktur &amp; Tupoksi SKEP</strong>.
             </li>
             <li>
-              Klik tombol <strong>Edit / Re-Org SKEP</strong> &rarr; klik <strong>Versi SKEP Baru</strong> untuk menggandakan struktur tanpa merusak arsip SK-DIR/010/IX/2026.
+              Klik tombol <strong>Edit / Re-Org SKEP</strong> &rarr; klik <strong>Versi SKEP Baru</strong> untuk menggandakan struktur tanpa merusak arsip {ACTIVE_ORG_PROFILE.primaryCharterNumber}.
             </li>
             <li>
               Tambahkan/ubah unit sesuai SKEP baru, tempel butir tupoksi resminya, lalu centang jangkar fungsi <code>FUNC_*</code> pada unit pemegang mandat baru. Seluruh kuesioner COBIT &amp; tiket CAPA otomatis mengalir ke unit baru!
@@ -191,7 +193,7 @@ export default function PlaybookGuidePage() {
             <Users className="h-5 w-5 text-indigo-600" />
             <div>
               <h2 className="text-base font-bold text-slate-900">
-                Daftar Lengkap 17 Akun Login Unit &amp; Departemen (SK-DIR/010/IX/2026)
+                Daftar Lengkap 17 Akun Login Unit &amp; Departemen ({ACTIVE_ORG_PROFILE.primaryCharterNumber})
               </h2>
               <p className="text-xs text-slate-500">
                 Kata sandi awal seluruh akun untuk pengujian internal:{" "}

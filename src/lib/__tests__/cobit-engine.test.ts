@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
 import {
   computeVerifiedActivityScore,
   evaluateObjectiveCapability,
@@ -8,7 +9,7 @@ import {
 } from "../cobit-engine";
 import { CapaItem, OrgUnitNode } from "@/types/cobit";
 
-describe("COBIT 2019 Scoring, GRC Authority & Re-Org Continuity Engine", () => {
+describe("COBIT 2019 Scoring, Dynamic Governance Authority & Re-Org Continuity Engine", () => {
   it("maps ISO/IEC 330xx N-P-L-F boundaries accurately", () => {
     expect(mapScoreToNPLF(0)).toBe("N");
     expect(mapScoreToNPLF(15)).toBe("N");
@@ -68,32 +69,32 @@ describe("COBIT 2019 Scoring, GRC Authority & Re-Org Continuity Engine", () => {
     expect(result.verifiedCapabilityLevel).toBe(3);
   });
 
-  it("grants full verification authority solely to GRC (IT Governance, Risk & Policy Dept)", () => {
-    const grcAllowed = validateAssessorAuthority({
-      assessorOrgCode: "GRC",
+  it("grants full verification authority solely to active profile governanceUnitCode", () => {
+    const govAllowed = validateAssessorAuthority({
+      assessorOrgCode: ACTIVE_ORG_PROFILE.governanceUnitCode,
       assessorRole: "GOV_POLICY_ADMIN",
     });
-    expect(grcAllowed.valid).toBe(true);
+    expect(govAllowed.valid).toBe(true);
 
-    const qaeBlocked = validateAssessorAuthority({
-      assessorOrgCode: "QAE",
+    const qaBlocked = validateAssessorAuthority({
+      assessorOrgCode: ACTIVE_ORG_PROFILE.qaUnitCode,
       assessorRole: "DEPT_RESPONDENT",
     });
-    expect(qaeBlocked.valid).toBe(false);
+    expect(qaBlocked.valid).toBe(false);
   });
 
-  it("automatically re-routes open CAPA tickets when a new org charter splits SEC", () => {
+  it("automatically re-routes open CAPA tickets when a new org charter splits operations", () => {
     const legacyCapa: CapaItem = {
       id: "CAPA-2026-04",
       objectiveId: "DSS05",
       activityId: "DSS05.04.A1",
       functionalScopeId: "FUNC_INFRA_SEC_SOC",
-      unitName: "Cloud Operations & Cyber Security Department",
-      unitCode: "SEC",
+      unitName: "Operations & Security",
+      unitCode: ACTIVE_ORG_PROFILE.sampleOpsUnitCode,
       severity: "HIGH",
       finding: "User Access Review kuartalan belum terdokumentasi.",
       recommendation: "Lakukan UAR tiap 3 bulan.",
-      picEmail: "sec@nusantaradigital.example",
+      picEmail: `sec@${ACTIVE_ORG_PROFILE.emailDomain}`,
       dueDate: "2027-01-31",
       status: "OPEN",
     };
@@ -105,12 +106,12 @@ describe("COBIT 2019 Scoring, GRC Authority & Re-Org Continuity Engine", () => {
         shortName: "Cyber Security & SOC Dept",
         unitType: "DEPARTMENT",
         threeLinesRole: "FIRST_LINE",
-        parentCode: "OPD",
-        skepLampiranRef: "SK-DIR/015/I/2027",
+        parentCode: ACTIVE_ORG_PROFILE.defaultDivisionCode,
+        skepLampiranRef: "Charter v2",
         tupoksiItems: ["Mengelola SOC dan Sistem Manajemen ISO 27001."],
         riskHighlight: "Pengelolaan keamanan siber operasional",
         functionalScopeIds: ["FUNC_INFRA_SEC_SOC"],
-        defaultAccountEmail: "cso@nusantaradigital.example",
+        defaultAccountEmail: `cso@${ACTIVE_ORG_PROFILE.emailDomain}`,
       },
     ];
 

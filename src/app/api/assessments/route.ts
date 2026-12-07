@@ -1,3 +1,4 @@
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
@@ -8,7 +9,7 @@ import {
 const EvaluatePayloadSchema = z.object({
   objectiveId: z.string().min(4),
   assessedOrgCode: z.string().min(2),
-  assessorOrgCode: z.string().default("GRC"),
+  assessorOrgCode: z.string().default(ACTIVE_ORG_PROFILE.governanceUnitCode),
   targetCapabilityLevel: z.union([
     z.literal(1),
     z.literal(2),

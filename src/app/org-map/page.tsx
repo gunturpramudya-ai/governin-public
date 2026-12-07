@@ -1,5 +1,7 @@
 "use client";
 
+import { ACTIVE_ORG_PROFILE } from "@/config/active-profile";
+
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -31,7 +33,7 @@ function getRoleBadge(role: ThreeLinesRoleType, isPki: boolean, isQaTesting = fa
   }
   if (isPki) {
     return {
-      text: "1st Line • Digital Trust & PKI",
+      text: ACTIVE_ORG_PROFILE.pkiBadgeLabel,
       cls: "bg-amber-50 text-amber-800 ring-1 ring-amber-600/25",
     };
   }
@@ -82,7 +84,7 @@ export default function OrganizationMapPage() {
   const isAdminGov = isGovernanceOperator(currentUser?.role);
 
   const [viewTab, setViewTab] = useState<"diagram" | "lampiran2">("diagram");
-  const [selectedCode, setSelectedCode] = useState<string>("GRC");
+  const [selectedCode, setSelectedCode] = useState<string>(ACTIVE_ORG_PROFILE.governanceUnitCode);
   const [searchKeyword, setSearchKeyword] = useState("");
   const [studioMode, setStudioMode] = useState(false);
 
@@ -97,19 +99,19 @@ export default function OrganizationMapPage() {
   const [showAddUnitModal, setShowAddUnitModal] = useState(false);
   const [addCode, setAddCode] = useState("");
   const [addName, setAddName] = useState("");
-  const [addParent, setAddParent] = useState("STR");
+  const [addParent, setAddParent] = useState(ACTIVE_ORG_PROFILE.defaultDivisionCode);
   const [addType, setAddType] = useState<UnitType>("DEPARTMENT");
   const [addRole, setAddRole] = useState<ThreeLinesRoleType>("FIRST_LINE");
   const [addTupoksiRaw, setAddTupoksiRaw] = useState("");
 
   const selectedUnit =
     activeSkep.units.find((u) => u.code === selectedCode) ??
-    activeSkep.units.find((u) => u.code === "GRC") ??
+    activeSkep.units.find((u) => u.code === ACTIVE_ORG_PROFILE.governanceUnitCode) ??
     activeSkep.units[0];
 
   useEffect(() => {
     if (!activeSkep.units.some((u) => u.code === selectedCode)) {
-      setSelectedCode(activeSkep.units[0]?.code ?? "DIR");
+      setSelectedCode(activeSkep.units[0]?.code ?? ACTIVE_ORG_PROFILE.directorateUnitCode);
     }
   }, [activeSkep, selectedCode]);
 
@@ -162,7 +164,7 @@ export default function OrganizationMapPage() {
       shortName: addName.trim(),
       unitType: addType,
       threeLinesRole: addRole,
-      parentCode: addType === "DIVISION" ? "DIR" : addParent,
+      parentCode: addType === "DIVISION" ? ACTIVE_ORG_PROFILE.directorateUnitCode : addParent,
       skepLampiranRef: `Versi ${activeSkep.skepNumber}`,
       tupoksiItems:
         parsedItems.length > 0
@@ -170,7 +172,7 @@ export default function OrganizationMapPage() {
           : ["Belum ada rincian butir tupoksi yang dimasukkan."],
       riskHighlight: "Unit hasil pembaruan struktur SKEP.",
       functionalScopeIds: [],
-      defaultAccountEmail: `${cleanCode.toLowerCase().replace("dept_", "")}@nusantaradigital.example`,
+      defaultAccountEmail: `${cleanCode.toLowerCase().replace("dept_", "")}@${ACTIVE_ORG_PROFILE.emailDomain}`,
       lineageNote: `Ditambahkan pada ${activeSkep.skepNumber}`,
     };
 
@@ -189,14 +191,14 @@ export default function OrganizationMapPage() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
-            PT NUSANTARA DIGITAL TBK • {activeSkep.skepNumber}
+            {ACTIVE_ORG_PROFILE.orgLegalName.toUpperCase()} • {activeSkep.skepNumber}
           </span>
           <h1 className="text-2xl font-bold text-slate-900 mt-0.5">
             Struktur Organisasi &amp; Tugas Pokok dan Fungsi Lengkap
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Sesuai Piagam Organisasi &amp; Mandat Departemen Nomor:{" "}
-            <strong>SK-DIR/010/IX/2026</strong> Tanggal 1 September 2026 ({totalTupoksiCount} Butir Tupoksi Utuh)
+            {ACTIVE_ORG_PROFILE.primaryCharterReferenceNote} • Nomor:{" "}
+            <strong>{activeSkep.skepNumber}</strong> Tanggal {ACTIVE_ORG_PROFILE.primaryCharterDateLabel} ({totalTupoksiCount} Butir Tupoksi Utuh)
           </p>
         </div>
 
@@ -461,7 +463,7 @@ export default function OrganizationMapPage() {
                     className={`text-xs font-bold px-2.5 py-1 rounded-full ${
                       getRoleBadge(
                         selectedUnit.threeLinesRole,
-                        selectedUnit.functionalScopeIds.includes("FUNC_PKI_TRUST"),
+                        selectedUnit.functionalScopeIds.includes("FUNC_PKI_TRUST") || selectedUnit.code === ACTIVE_ORG_PROFILE.pkiUnitCode,
                         selectedUnit.functionalScopeIds.includes("FUNC_QA_COE")
                       ).cls
                     }`}
@@ -469,7 +471,7 @@ export default function OrganizationMapPage() {
                     {
                       getRoleBadge(
                         selectedUnit.threeLinesRole,
-                        selectedUnit.functionalScopeIds.includes("FUNC_PKI_TRUST"),
+                        selectedUnit.functionalScopeIds.includes("FUNC_PKI_TRUST") || selectedUnit.code === ACTIVE_ORG_PROFILE.pkiUnitCode,
                         selectedUnit.functionalScopeIds.includes("FUNC_QA_COE")
                       ).text
                     }
@@ -553,7 +555,7 @@ export default function OrganizationMapPage() {
                           Induk Divisi:
                         </label>
                         <select
-                          value={selectedUnit.parentCode ?? "DIR"}
+                          value={selectedUnit.parentCode ?? ACTIVE_ORG_PROFILE.directorateUnitCode}
                           onChange={(e) =>
                             upsertUnitInActiveSkep({
                               ...selectedUnit,
@@ -562,7 +564,7 @@ export default function OrganizationMapPage() {
                           }
                           className="w-full p-2 rounded-lg bg-slate-800 border border-slate-700 text-white"
                         >
-                          <option value="DIR">Direktorat Digital Business</option>
+                          <option value={ACTIVE_ORG_PROFILE.directorateUnitCode}>Direktorat Digital Business</option>
                           {divisions.map((d) => (
                             <option key={d.code} value={d.code}>
                               {d.name}
